@@ -30,7 +30,8 @@ button.on{background:var(--soft);border-color:var(--red)}
 #mic.escuchando::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;margin-right:10px;vertical-align:1px;animation:late 1.4s ease-in-out infinite}
 @keyframes late{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){#mic.escuchando::before{animation:none}}
-#vivo:empty{display:none}
+#vivo:empty,#lentesEstado:empty{display:none}
+#lentesEstado{margin:2px 0 4px}
 #vivo{min-height:26px;color:var(--muted);font-style:italic;margin:8px 0 4px}
 .pista{color:var(--muted);font-size:14.5px;margin:8px 0 0}
 #preg{font-size:clamp(21px,3.6vw,27px);line-height:1.25;font-weight:700;margin:2px 0 6px}
@@ -68,6 +69,8 @@ summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:
   <h2 id="t-hacer">Micrófono</h2>
   <button id="mic" hidden>🎙 Toca para abrir el micrófono</button>
   <div id="vivo" aria-live="polite"></div>
+  <label class="chk"><input type="checkbox" id="usarLentes" checked> 👓 Un toque en los lentes o audífonos = lista para la siguiente pregunta</label>
+  <div class="nota" id="lentesEstado" aria-live="polite"></div>
   <p class="pista" id="pista">Para que la página te escuche, ábrela en Chrome o en la app de Claude en el computador. En iPhone, Claude no deja usar el micrófono dentro de sus páginas: usa el «Modo al azar» con «Seguir solo con la siguiente pregunta».</p>
 </section>
 
@@ -565,6 +568,86 @@ function siguiente(origen) {
   if (!ocupado && origen !== "toque") alAzar(); // nadie está preguntando: la página te hace una al azar
 }
 
+/* ---------- Toque de los lentes o audífonos: «lista para la siguiente pregunta» ---------- */
+// Una señal de 25 Hz muy baja queda sonando en bucle (no se oye). Así el teléfono trata la página como «lo que está
+// sonando» y el toque de los lentes (el mismo que pausa la música) llega aquí; además el Bluetooth no se duerme.
+function senalWav() {
+  const sr = 8000, n = sr * 10, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const txt = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  txt(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); txt(8, "WAVE"); txt(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  txt(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(104 * Math.sin(2 * Math.PI * 25 * i / sr)), true); // 250 ciclos: el bucle no hace clic
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+const senal = new Audio();
+senal.loop = true;
+let lentes = false, ultimoToque = 0, toques = 0, revividas = [];
+const ACCIONES = ["play", "pause", "stop", "nexttrack", "previoustrack", "seekforward", "seekbackward"];
+function estadoLentes(t) { $("lentesEstado").textContent = t; }
+function sonando() { if (lentes) try { navigator.mediaSession.playbackState = "playing"; } catch (e) { /* nada */ } }
+function activarLentes() {
+  if (!$("usarLentes").checked) return;
+  if (!("mediaSession" in navigator)) { estadoLentes("Este navegador no recibe los toques de los lentes. Di «siguiente» o toca la pantalla."); return; }
+  if (!lentes) {
+    lentes = true;
+    const ms = navigator.mediaSession;
+    ACCIONES.forEach((a) => {
+      const f = a === "previoustrack" || a === "seekbackward" ? () => { if (actual && !actual.gen) { estadoLentes("👓 Pista anterior · repito la respuesta"); escucharRespuesta(); } } : () => toqueLentes(a);
+      try { ms.setActionHandler(a, f); } catch (e) { /* acción no disponible */ }
+    });
+  }
+  if (!senal.src) senal.src = senalWav();
+  if (senal.paused) senal.play().then(() => {
+    sonando();
+    if (!toques || !$("lentesEstado").textContent) estadoLentes("👓 Da un toque en los lentes para probar: aquí verás cuando llega.");
+  }, () => estadoLentes("Toca la pantalla para activar el toque de los lentes."));
+}
+function desactivarLentes() {
+  lentes = false; senal.pause();
+  if ("mediaSession" in navigator) ACCIONES.forEach((a) => { try { navigator.mediaSession.setActionHandler(a, null); } catch (e) { /* nada */ } });
+  estadoLentes("");
+}
+// Si el teléfono corta la señal (por ejemplo al abrir el micrófono), se vuelve a poner. Máximo 3 veces en 15 s.
+senal.addEventListener("pause", () => {
+  if (!lentes) return;
+  const ahora = Date.now();
+  revividas = revividas.filter((t) => ahora - t < 15000);
+  if (revividas.length >= 3) { estadoLentes("⚠ Se cortó la señal para los lentes. Toca la pantalla una vez para reactivarla."); return; }
+  revividas.push(ahora);
+  setTimeout(() => { if (lentes && senal.paused) senal.play().then(sonando, () => estadoLentes("⚠ Se cortó la señal para los lentes. Toca la pantalla una vez para reactivarla.")); }, 300);
+});
+["pause", "ended", "play"].forEach((e) => voz.addEventListener(e, () => setTimeout(sonando, 50)));
+function toqueLentes(a) {
+  const ahora = Date.now();
+  if (ahora - ultimoToque < 800) return; // algunos lentes mandan dos órdenes por un solo toque
+  ultimoToque = ahora; toques++;
+  if (senal.paused) senal.play().then(sonando, () => {});
+  sonando();
+  const hizo = listaSiguiente();
+  const h = new Date().toLocaleTimeString("es-CL", { hour12: false });
+  estadoLentes(`👓 Toque recibido (${h}) · ${hizo}`);
+}
+// Lo que hace el toque según el momento: siempre termina lista para la siguiente pregunta.
+function listaSiguiente() {
+  const dicho = (buffer + " " + parcial).trim();
+  if (!ocupado && palabras(dicho) >= 1) { clearTimeout(reloj); cerrarPregunta(); return "respondo esa pregunta"; }
+  if (cortar) {
+    const respondiendo = $("turno").textContent.startsWith("Tu turno");
+    cortar();
+    return respondiendo ? "suena la respuesta modelo" : desdeAzar && $("seguido").checked ? "viene la siguiente pregunta" : "lista para la siguiente pregunta";
+  }
+  if (ocupado && suenaRespuesta()) { const otra = desdeAzar && $("seguido").checked; siguiente("lentes"); return otra ? "viene la siguiente pregunta" : "lista para la siguiente pregunta"; }
+  if (ocupado && desdeAzar) { alAzar(); return "otra pregunta al azar"; } // estaba sonando la pregunta al azar
+  if (ocupado) return "espera un momento";
+  if (desdeAzar) { alAzar(); return "otra pregunta al azar"; }
+  if (quiereEscuchar && !escuchando && !micPorVoz && !iniciando) iniciarEscucha();
+  pitido();
+  aviso("Lista: haz la siguiente pregunta.");
+  return "lista para la siguiente pregunta";
+}
+
 /* Micrófono siempre abierto: el primer toque en cualquier parte lo abre, queda abierto
    y se vuelve a abrir solo si se corta. Solo se cierra con «toca para pausar». */
 let quiereEscuchar = true, iniciando = false;
@@ -602,7 +685,7 @@ function conectar(d) {
   dict = d;
   $("mic").hidden = false;
   pintarMic();
-  $("pista").textContent = "Tocas una vez y el micrófono queda abierto: te preguntan, la página responde, te da tiempo para repetir y, con el pitido, vuelve a escuchar. Para seguir antes: di «siguiente», toca la pantalla o toca el audífono o los lentes. Si nadie pregunta, di «siguiente» y la página te hace una.";
+  $("pista").textContent = "Tocas una vez y el micrófono queda abierto: te preguntan, la página responde, te da tiempo para repetir y, con el pitido, vuelve a escuchar. Para seguir antes: un toque en los lentes, decir «siguiente» o tocar la pantalla. Si nadie pregunta, di «siguiente» y la página te hace una.";
   d.onPartial(({ text }) => { enCurso = true; huboVoz = true; if (ocupado || drenar) return; parcial = text; vivo(); relojPregunta(); });
   d.onFinal(({ text }) => {
     enCurso = false; huboVoz = true;
@@ -685,6 +768,7 @@ esperarClaude.then((si) => { if (!si) $("notaClaude").hidden = true; });
 // Cualquier toque en la página abre el micrófono (salvo que lo hayas pausado).
 document.addEventListener("click", (e) => {
   prepararPitido(); desbloquearAudio();
+  if (!e.target.closest("#usarLentes")) activarLentes();
   const control = e.target.closest("button, select, input, label, summary, a, #lista, #mic");
   if (!control && (cortar || (ocupado && suenaRespuesta()))) { // tocar la pantalla = seguir (y reabrir el micrófono si estaba cerrado)
     if (quiereEscuchar && !escuchando && !micPorVoz) iniciarEscucha();
@@ -692,12 +776,7 @@ document.addEventListener("click", (e) => {
   }
   if (quiereEscuchar && !escuchando && !micPorVoz && !e.target.closest("#mic")) iniciarEscucha();
 }, true);
-// Botón del audífono o de los lentes (play/pausa o siguiente pista) = seguir; pista anterior = repetir la respuesta.
-if ("mediaSession" in navigator) {
-  const accion = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* no disponible */ } };
-  ["play", "pause", "nexttrack", "stop"].forEach((a) => accion(a, () => siguiente("audífono")));
-  accion("previoustrack", () => { if (actual && !actual.gen) escucharRespuesta(); });
-}
+$("usarLentes").addEventListener("change", () => { if ($("usarLentes").checked) activarLentes(); else desactivarLentes(); });
 $("mic").addEventListener("click", () => {
   if (!dict) return;
   if (escuchando || micPorVoz) {
@@ -756,7 +835,7 @@ $("filtro").addEventListener("input", pintarLista);
 pintarLista();
 
 // Para las pruebas automáticas.
-window.__practica = { buscar, BANCO, UMBRAL, esRepeticion, responder, siguiente, esComando, micEstado: () => ({ callarMic, micPorVoz, quiereEscuchar }), estado: () => ({ ocupado, drenar, escuchando, pausa, vel, desdeAzar, sonando: !voz.paused }), simularEscucha: (v) => { escuchando = v; } };
+window.__practica = { buscar, BANCO, UMBRAL, esRepeticion, responder, siguiente, esComando, lentesEstado: () => ({ lentes, toques, senalSonando: !senal.paused, texto: $("lentesEstado").textContent }), _senal: senal, micEstado: () => ({ callarMic, micPorVoz, quiereEscuchar }), estado: () => ({ ocupado, drenar, escuchando, pausa, vel, desdeAzar, sonando: !voz.paused }), simularEscucha: (v) => { escuchando = v; } };
 }
 </script>
 </body>

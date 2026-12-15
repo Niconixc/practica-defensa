@@ -261,6 +261,7 @@ async function escucharRespuesta() {
   pararTodo();
   const id = cancelar;
   ocupado = true; vivo();
+  callarMicrofono();
   $("play").textContent = "⏸ Detener";
   let ok = true;
   if (!actual.gen && pausa === 0) ok = await tocar(`audio/r${actual.id}.mp3`, 0, null, true);
@@ -290,12 +291,14 @@ function tiempoRepetir() {
 }
 async function despuesDeResponder(id) {
   const otraAlAzar = desdeAzar && $("seguido").checked;
-  if (!otraAlAzar && !escuchando) { liberar(id); return; }
+  const continuo = escuchando || micPorVoz;
+  reabrirMicrofono(); // durante el tiempo para repetir escucha «siguiente»
+  if (!otraAlAzar && !continuo) { liberar(id); return; }
   const seg = tiempoRepetir();
   if (seg > 0) {
-    $("saltar").textContent = otraAlAzar ? "Siguiente pregunta" : "Ya, escuchar otra pregunta";
+    $("saltar").textContent = "Siguiente pregunta";
     $("saltar").hidden = false;
-    const ok = await cuentaAtras(seg, "Tu turno: repite la respuesta");
+    const ok = await cuentaAtras(seg, dict ? "Repite la respuesta · di «siguiente» para seguir" : "Repite la respuesta");
     $("saltar").hidden = true;
     if (!ok || id !== cancelar) return;
   }
@@ -305,6 +308,7 @@ async function despuesDeResponder(id) {
 }
 // Vuelve a escuchar. Si quedó una frase a medio reconocer (eco de la respuesta o tu repetición), se descarta.
 function liberar(id) {
+  reabrirMicrofono();
   setTimeout(() => {
     if (id !== cancelar) return;
     ocupado = false; buffer = ""; parcial = ""; clearTimeout(reloj);
@@ -367,6 +371,7 @@ function mostrar(item, origen, otras) {
   pintarRespuesta(item.a);
   $("resp").hidden = false;
   $("mostrar").hidden = true;
+  try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: item.q, artist: "Práctica de preguntas · Entrevistas IA" }); } catch (e) { /* sin tarjeta en la pantalla bloqueada */ }
   const ch = $("otras");
   ch.replaceChildren();
   (otras || []).forEach((o) => {
@@ -497,8 +502,10 @@ async function alAzar() {
   $("mostrar").hidden = false;
   const id = cancelar;
   ocupado = true; vivo();
+  callarMicrofono();
   if (!(await tocar(`audio/p${item.id}.mp3`, 0, null, false)) || id !== cancelar) { liberar(id); return; }
-  if (!(await cuentaAtras(+$("espera").value, "Tu turno: responde en voz alta")) || id !== cancelar) { liberar(id); return; }
+  reabrirMicrofono(); // mientras respondes escucha «listo» o «siguiente»
+  if (!(await cuentaAtras(+$("espera").value, dict ? "Tu turno: responde en voz alta · di «listo» al terminar" : "Tu turno: responde en voz alta")) || id !== cancelar) { liberar(id); return; }
   $("resp").hidden = false; $("mostrar").hidden = true;
   escucharRespuesta();
 }
@@ -532,34 +539,74 @@ function cerrarPregunta() {
   vivo();
   responder(t, "voz");
 }
-function relojPregunta() { clearTimeout(reloj); reloj = setTimeout(cerrarPregunta, 1700); }
+// Si la frase quedó a medias («¿cuál es el costo de…»), espera más; si suena completa, responde antes.
+const A_MEDIAS = /(^| )(de|del|que|y|o|e|u|el|la|los|las|un|una|en|por|para|con|a|al|su|sus|si|como|cual|cuales|es|son|se|lo|le|les|mas|pero|porque|entre|sobre|sin|desde|hasta|muy|tan|este|esta|ese|esa|cuanto|cuantos|cuanta|cuantas|mi|tu|nos|me|eh|em|mmm)$/;
+function relojPregunta() {
+  clearTimeout(reloj);
+  const t = norm((buffer + " " + parcial).trim());
+  reloj = setTimeout(cerrarPregunta, A_MEDIAS.test(t) ? 2800 : palabras(t) >= 2 ? 1500 : 1900);
+}
+
+/* ---------- Pasar a lo siguiente: decir «siguiente», tocar la pantalla o el audífono/lentes ---------- */
+const COMANDO = /^((ya|bueno|ok|okay|oye|eh)\s+)*(siguiente|la siguiente|siguiente pregunta|listo|lista|ya esta|ya termine|termine|pasemos|sigamos|continua|continuar)(\s+por favor)?$/;
+const esComando = (t) => COMANDO.test(norm(t));
+function suenaRespuesta() { return $("play").textContent.startsWith("⏸"); }
+function siguiente(origen) {
+  if (cortar) { cortar(); return; } // termina el tiempo para repetir o la cuenta del modo al azar
+  if (ocupado && suenaRespuesta()) { // corta la respuesta y sigue
+    const otraAlAzar = desdeAzar && $("seguido").checked;
+    pararTodo();
+    const id = cancelar;
+    pitido();
+    if (otraAlAzar) setTimeout(() => { if (id === cancelar) alAzar(); }, 700);
+    else liberar(id);
+    return;
+  }
+  if (!ocupado && origen !== "toque") alAzar(); // nadie está preguntando: la página te hace una al azar
+}
 
 /* Micrófono siempre abierto: el primer toque en cualquier parte lo abre, queda abierto
    y se vuelve a abrir solo si se corta. Solo se cierra con «toca para pausar». */
 let quiereEscuchar = true, iniciando = false;
-function pintarMic() {
-  $("mic").classList.toggle("escuchando", escuchando);
-  $("mic").textContent = escuchando ? "Micrófono abierto · toca para pausar" : quiereEscuchar ? "🎙 Toca para abrir el micrófono" : "🎙 Micrófono en pausa · toca para abrirlo";
+let callarMic = true, micPorVoz = false; // cerrar el micrófono mientras suena la página (el teléfono baja el volumen si queda abierto)
+function callarMicrofono() {
+  if (!callarMic || !dict || micPorVoz || !escuchando) return;
+  micPorVoz = true; paramosNosotros = "voz";
+  dict.stop().catch(() => {});
+  $("vivo").textContent = "Micrófono en pausa mientras suena la respuesta.";
 }
-function iniciarEscucha() {
+function reabrirMicrofono() {
+  if (!micPorVoz) return;
+  micPorVoz = false;
+  if (quiereEscuchar && !escuchando && paramosNosotros !== "voz") iniciarEscucha(true);
+}
+function pintarMic() {
+  const abierto = escuchando || micPorVoz; // si lo cerramos para hablar, sigue «abierto» para ti: se reabre solo
+  $("mic").classList.toggle("escuchando", abierto);
+  $("mic").textContent = abierto ? "Micrófono abierto · toca para pausar" : quiereEscuchar ? "🎙 Toca para abrir el micrófono" : "🎙 Micrófono en pausa · toca para abrirlo";
+}
+// auto = reapertura sin toque después de hablar. Si el navegador no la permite, el micrófono queda abierto mientras habla.
+function noReabre() { callarMic = false; $("vivo").textContent = "Toca la pantalla para volver a abrir el micrófono (desde ahora queda abierto también mientras hablo)."; pintarMic(); }
+function iniciarEscucha(auto) {
   if (!dict || escuchando || iniciando) return;
   iniciando = true;
-  setTimeout(() => { if (!escuchando) iniciando = false; }, 5000); // por si nunca llega el aviso de «escuchando»
+  setTimeout(() => { if (!escuchando && iniciando) { iniciando = false; if (auto) noReabre(); } }, 5000); // nunca llegó el aviso de «escuchando»
   dict.start().then(() => {}, (e) => {
     iniciando = false;
-    if (e && e.code === "not_granted") { quiereEscuchar = false; $("vivo").textContent = "No se dio permiso para el micrófono. Revisa el permiso del navegador y toca el botón."; }
-    else $("vivo").textContent = "Toca la pantalla para volver a abrir el micrófono.";
-    pintarMic();
+    if (e && e.code === "not_granted") { quiereEscuchar = false; $("vivo").textContent = "No se dio permiso para el micrófono. Revisa el permiso del navegador y toca el botón."; pintarMic(); }
+    else if (auto) noReabre();
+    else { $("vivo").textContent = "Toca la pantalla para volver a abrir el micrófono."; pintarMic(); }
   });
 }
 function conectar(d) {
   dict = d;
   $("mic").hidden = false;
   pintarMic();
-  $("pista").textContent = "Tocas una vez y el micrófono queda abierto: te preguntan, la página responde, te da tiempo para repetir y, con el pitido, vuelve a escuchar. Con audífonos funciona mejor.";
+  $("pista").textContent = "Tocas una vez y el micrófono queda abierto: te preguntan, la página responde, te da tiempo para repetir y, con el pitido, vuelve a escuchar. Para seguir antes: di «siguiente», toca la pantalla o toca el audífono o los lentes. Si nadie pregunta, di «siguiente» y la página te hace una.";
   d.onPartial(({ text }) => { enCurso = true; huboVoz = true; if (ocupado || drenar) return; parcial = text; vivo(); relojPregunta(); });
   d.onFinal(({ text }) => {
     enCurso = false; huboVoz = true;
+    if (esComando(text)) { buffer = ""; parcial = ""; clearTimeout(reloj); drenar = false; siguiente("voz"); return; }
     if (ocupado) return;
     if (drenar) { drenar = false; return; }
     buffer = (buffer + " " + text).trim(); parcial = ""; vivo(); relojPregunta();
@@ -567,8 +614,17 @@ function conectar(d) {
   d.onState(({ state, reason }) => {
     escuchando = state === "listening";
     pintarMic();
-    if (escuchando) { iniciando = false; huboVoz = false; escuchaDesde = Date.now(); pedirPantalla(); vivo(); return; }
+    if (escuchando) {
+      iniciando = false; huboVoz = false; escuchaDesde = Date.now(); pedirPantalla(); vivo();
+      if (callarMic && ocupado && !voz.paused) callarMicrofono(); // se abrió justo cuando empezaba a sonar
+      return;
+    }
     enCurso = false; drenar = false;
+    if (paramosNosotros === "voz") { // lo cerramos para hablar
+      paramosNosotros = false;
+      if (!micPorVoz && quiereEscuchar) iniciarEscucha(true); // ya terminó de hablar mientras se cerraba
+      return;
+    }
     soltarPantalla();
     if (paramosNosotros || reason === "viewer_stopped") {
       paramosNosotros = false; quiereEscuchar = false; pintarMic();
@@ -629,11 +685,26 @@ esperarClaude.then((si) => { if (!si) $("notaClaude").hidden = true; });
 // Cualquier toque en la página abre el micrófono (salvo que lo hayas pausado).
 document.addEventListener("click", (e) => {
   prepararPitido(); desbloquearAudio();
-  if (quiereEscuchar && !escuchando && !e.target.closest("#mic")) iniciarEscucha();
+  const control = e.target.closest("button, select, input, label, summary, a, #lista, #mic");
+  if (!control && (cortar || (ocupado && suenaRespuesta()))) { // tocar la pantalla = seguir (y reabrir el micrófono si estaba cerrado)
+    if (quiereEscuchar && !escuchando && !micPorVoz) iniciarEscucha();
+    siguiente("toque"); return;
+  }
+  if (quiereEscuchar && !escuchando && !micPorVoz && !e.target.closest("#mic")) iniciarEscucha();
 }, true);
+// Botón del audífono o de los lentes (play/pausa o siguiente pista) = seguir; pista anterior = repetir la respuesta.
+if ("mediaSession" in navigator) {
+  const accion = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* no disponible */ } };
+  ["play", "pause", "nexttrack", "stop"].forEach((a) => accion(a, () => siguiente("audífono")));
+  accion("previoustrack", () => { if (actual && !actual.gen) escucharRespuesta(); });
+}
 $("mic").addEventListener("click", () => {
   if (!dict) return;
-  if (escuchando) { paramosNosotros = true; quiereEscuchar = false; dict.stop().catch(() => {}); pintarMic(); return; }
+  if (escuchando || micPorVoz) {
+    quiereEscuchar = false; micPorVoz = false;
+    if (escuchando) { paramosNosotros = true; dict.stop().catch(() => {}); } else $("vivo").textContent = "Micrófono en pausa.";
+    pintarMic(); return;
+  }
   quiereEscuchar = true; reintentos = 0;
   iniciarEscucha();
   pintarMic();
@@ -685,7 +756,7 @@ $("filtro").addEventListener("input", pintarLista);
 pintarLista();
 
 // Para las pruebas automáticas.
-window.__practica = { buscar, BANCO, UMBRAL, esRepeticion, responder, estado: () => ({ ocupado, drenar, escuchando, pausa, vel, desdeAzar, sonando: !voz.paused }), simularEscucha: (v) => { escuchando = v; } };
+window.__practica = { buscar, BANCO, UMBRAL, esRepeticion, responder, siguiente, esComando, micEstado: () => ({ callarMic, micPorVoz, quiereEscuchar }), estado: () => ({ ocupado, drenar, escuchando, pausa, vel, desdeAzar, sonando: !voz.paused }), simularEscucha: (v) => { escuchando = v; } };
 }
 </script>
 </body>

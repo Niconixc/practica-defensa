@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Práctica de preguntas · Entrevistas IA</title>
+<meta name="claude:search" content="Entrenador de preguntas para preparar la defensa de título del proyecto Entrevistas IA. Escucha con el micrófono abierto una pregunta como la haría una comisión, la reconoce en un banco de respuestas del proyecto y la responde en voz calmada, frase por frase, para escuchar y repetir. Incluye modo de preguntas al azar y la lista completa por tema.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#10151c);--card:light-dark(#fff,#18202a);--ink:light-dark(#152438,#e8edf3);--muted:light-dark(#506176,#9eabba);--line:light-dark(#dce2e9,#2b3542);--red:light-dark(#c2392f,#ff8278);--soft:light-dark(#fbeceb,#3a201e);--ok:light-dark(#1f7a4d,#7fd6a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:18px 16px 60px}
+header{border-bottom:4px solid var(--red);padding-bottom:12px;margin-bottom:18px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 6px}
+.sub{color:var(--muted);margin:0}
+h2{font-size:20px;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.prin{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button.on{background:var(--soft);border-color:var(--red)}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#mic{font-size:19px;font-weight:700;width:100%;min-height:72px;border-width:2px;border-color:var(--red)}
+#mic.escuchando{background:var(--red);border-color:var(--red);color:#fff}
+#mic.escuchando::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;margin-right:10px;vertical-align:1px;animation:late 1.4s ease-in-out infinite}
+@keyframes late{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#mic.escuchando::before{animation:none}}
+#vivo:empty{display:none}
+#vivo{min-height:26px;color:var(--muted);font-style:italic;margin:8px 0 4px}
+.pista{color:var(--muted);font-size:14.5px;margin:8px 0 0}
+#preg{font-size:clamp(21px,3.6vw,27px);line-height:1.25;font-weight:700;margin:2px 0 6px}
+#origen{font-size:14px;color:var(--muted)}
+#origen.gen{color:var(--red)}
+#resp{font-size:clamp(19px,3.2vw,23px);line-height:1.5;margin:12px 0}
+#resp span{border-radius:6px;padding:1px 2px;transition:background .2s}
+#resp span.ahora{background:var(--soft);box-shadow:0 0 0 2px var(--soft)}
+#turno{font-weight:700;color:var(--red);min-height:26px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{font-size:14.5px;min-height:40px;padding:6px 10px;text-align:left}
+.vel button{min-width:92px}
+.etq{min-width:150px}
+@media (max-width:600px){.etq{flex-basis:100%;min-width:0}}
+select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--red);flex:none}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.lista button{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:8px 10px;margin:2px 0;background:none}
+.lista button:hover{background:var(--soft)}
+#filtro{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;margin-bottom:6px}
+.nota{font-size:14px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Práctica de preguntas</h1>
+  <p class="sub">Entrevistas IA · solo preguntas de nuestro proyecto, para preparar la defensa. Escuchas la respuesta con calma y la repites.</p>
+</header>
+
+<section aria-labelledby="t-hacer">
+  <h2 id="t-hacer">Micrófono</h2>
+  <button id="mic" hidden>🎙 Toca para abrir el micrófono</button>
+  <div id="vivo" aria-live="polite"></div>
+  <p class="pista" id="pista">Para que la página te escuche, ábrela en Chrome o en la app de Claude en el computador. En iPhone, Claude no deja usar el micrófono dentro de sus páginas: usa el «Modo al azar» con «Seguir solo con la siguiente pregunta».</p>
+</section>
+
+<section aria-labelledby="preg" id="caja">
+  <div id="origen">Haz una pregunta en voz alta o elige una de la lista.</div>
+  <div id="preg">—</div>
+  <div class="chips" id="otras"></div>
+  <div id="turno" aria-live="polite"></div>
+  <div id="resp"></div>
+  <div class="fila">
+    <button class="prin" id="play">▶ Escuchar</button>
+    <button id="saltar" hidden>Siguiente pregunta</button>
+    <button id="mostrar" hidden>Mostrar respuesta</button>
+  </div>
+  <div class="fila vel" id="velocidad" style="margin-top:10px" role="group" aria-label="Velocidad">
+    <span class="nota etq">Velocidad:</span>
+    <button data-v="1">Normal</button>
+    <button data-v="0.9" class="on">Calmada</button>
+    <button data-v="0.8">Muy calmada</button>
+  </div>
+  <div class="fila vel" id="pausas" style="margin-top:8px" role="group" aria-label="Pausa entre frases">
+    <span class="nota etq">Pausa entre frases:</span>
+    <button data-p="0">Corta</button>
+    <button data-p="2" class="on">Media</button>
+    <button data-p="4">Larga</button>
+    <button data-p="r">Para repetir</button>
+  </div>
+  <div class="fila" style="margin-top:8px">
+    <label class="nota etq" for="repetir">Al terminar, tiempo para repetir:</label>
+    <select id="repetir"><option value="0">No esperar</option><option value="10">10 s</option><option value="20">20 s</option><option value="auto" selected>Lo que dura la respuesta</option></select>
+  </div>
+  <p class="nota" style="margin:6px 0 0">«Para repetir» se detiene después de cada frase con una cuenta regresiva. El tiempo para repetir al final se usa cuando la página sigue sola: escucha continua o modo al azar seguido.</p>
+</section>
+
+<section aria-labelledby="t-azar">
+  <h2 id="t-azar">Modo al azar</h2>
+  <p class="nota" style="margin-top:0">Suena una pregunta, tienes un tiempo para responder en voz alta y después escuchas la respuesta modelo.</p>
+  <div class="fila">
+    <label class="nota" for="espera">Tiempo para responder</label>
+    <select id="espera"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option></select>
+    <button class="prin" id="azar2">Empezar</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="seguido"> Seguir solo con la siguiente pregunta (manos libres, también en iPhone)</label>
+</section>
+
+<section aria-labelledby="t-todas">
+  <h2 id="t-todas">Todas las preguntas</h2>
+  <input id="filtro" type="search" placeholder="Buscar: VAN, privacidad, sin conexión…">
+  <div class="lista" id="lista"></div>
+</section>
+
+<p class="nota">Respuestas basadas en la presentación del 14-12-2026, sus notas y el informe.<span id="notaClaude"> Si una pregunta no está en el banco, la respuesta se arma con Claude usando solo ese material y aparece marcada: revísala antes de aprenderla.</span></p>
+</main>
+
+<script type="application/json" id="banco">[{"id":"01","cat":"El proyecto","q":"¿De qué se trata el proyecto?","alt":["en qué consiste","resuma el proyecto","explique en pocas palabras","qué es entrevistas ia","de qué trata","cuál es la idea","cuál es el objetivo del proyecto","objetivo general","de qué se trata la aplicación"],"a":["Entrevistas IA es una app Android para practicar entrevistas de trabajo.","Tú respondes escribiendo o hablando, y la app te revisa con una pauta basada en el método STAR.","Además, puede observar tu lenguaje corporal con la cámara, sin adivinar emociones, y te muestra cómo vas avanzando.","Es un prototipo que hicimos en veinte semanas, y hoy mostramos su factibilidad técnica y financiera."],"t":[[0.25,6.08],[6.98,14.71],[15.61,25.35],[26.25,34.29]],"dur":34.59},{"id":"02","cat":"El proyecto","q":"¿Qué problema resuelve?","alt":["cuál es el problema","qué necesidad","por qué hicieron esto","para qué sirve","qué dolor resuelve","problemática","qué problema abordan","qué problema atacan","qué necesidad cubren","por qué es importante este problema","por qué es necesario"],"a":["Practicar una entrevista es fácil; lo difícil es saber qué mejorar.","Quien practica solo no recibe retroalimentación con criterios, ni de lo que dice ni de cómo lo comunica.","Nuestra app entrega esa retroalimentación con una pauta clara."],"t":[[0.25,5.99],[6.89,15.14],[16.04,21.27]],"dur":21.57},{"id":"03","cat":"El proyecto","q":"¿Validaron con usuarios que el problema existe?","alt":["tienen evidencia","hicieron encuestas","estudio de mercado","cómo saben que hay demanda","validaron la necesidad","entrevistaron usuarios","la gente realmente lo necesita","alguien pagaría por esto","disposición a pagar"],"a":["Todavía no con un estudio formal: es la necesidad que planteamos para el proyecto.","Las cifras de la presentación muestran el contexto y el tamaño de la oportunidad, no una demanda medida.","La encuesta y las entrevistas a usuarios se aplican en el piloto, junto con la conversión a premium y el interés de las instituciones."],"t":[[0.25,6.92],[7.82,16.08],[16.98,26.7]],"dur":27.0},{"id":"04","cat":"El proyecto","q":"¿Qué es el método STAR?","alt":["star","situación tarea acción resultado","por qué usan star","qué pauta usan"],"a":["STAR son las cuatro partes de una buena respuesta: situación, tarea, acción y resultado.","Es lo que espera escuchar quien entrevista.","La app revisa tu respuesta con una pauta basada en STAR y te dice qué parte te faltó, por ejemplo, contar cómo terminó."],"t":[[0.25,8.1],[9.0,12.65],[13.55,23.03]],"dur":23.33},{"id":"05","cat":"El proyecto","q":"¿Qué es lo innovador del proyecto?","alt":["qué tiene de nuevo","cuál es el aporte","valor agregado","qué los diferencia","propuesta de valor","diferenciador"],"a":["Lo innovador es que la app no solo te deja practicar: te dice qué mejorar, con una pauta basada en STAR.","Y junta cuatro características que no encontramos juntas en otras herramientas.","Preguntas por cargo, práctica sin conexión, lenguaje corporal sin adivinar emociones, y un contexto pensado para Chile y Latinoamérica."],"t":[[0.25,8.77],[9.67,16.17],[17.07,28.5]],"dur":28.8},{"id":"06","cat":"El proyecto","q":"¿Cuáles son las 4 C?","alt":["cuatro c","cargo conexión cuerpo contexto","las cuatro características"],"a":["Cargo: más de setecientas preguntas para veintiocho cargos.","Conexión: puedes practicar sin internet.","Cuerpo: retroalimentación del lenguaje corporal, sin adivinar emociones.","Y contexto: está pensada para Chile y Latinoamérica."],"t":[[0.25,5.91],[6.81,11.04],[11.94,18.66],[19.56,25.05]],"dur":25.35},{"id":"07","cat":"Mercado y competencia","q":"¿Para quién es la app?","alt":["público objetivo","quiénes son los usuarios","segmento","cliente","a quién va dirigida","b2c","b2b","a quién le venden la app","a quién va dirigido","usuarios objetivo"],"a":["Partimos por estudiantes y egresados, pero le sirve a cualquier persona que prepare entrevistas en español con un teléfono Android.","Ese es el segmento B2C.","Y como proyección, el segmento B2B: instituciones y centros de empleabilidad que acompañan a muchas personas con pocos recursos."],"t":[[0.25,9.8],[10.7,13.99],[14.89,25.57]],"dur":25.87},{"id":"08","cat":"Mercado y competencia","q":"¿De dónde salen las cifras de mercado?","alt":["39 por ciento","73 por ciento","foro económico mundial","linkedin","cien mil estudiantes","tamaño del mercado","fuente de los datos"],"a":["Son cifras de contexto.","El Foro Económico Mundial estima que el 39 por ciento de las habilidades cambiará hacia 2030, y LinkedIn reporta que el 73 por ciento de los profesionales de talento cree que la IA cambiará cómo se contrata.","INACAP informa más de cien mil estudiantes activos y cerca de quinientos mil egresados, que es la referencia de un solo cliente institucional.","No es demanda medida: eso se mide en el piloto."],"t":[[0.25,3.2],[4.1,20.69],[21.59,32.55],[33.45,38.25]],"dur":38.55},{"id":"09","cat":"Mercado y competencia","q":"¿No existe ya algo así?","alt":["competencia","competidores","otras apps","google interview warmup","yoodli","huru","final round","pramp","referentes","qué la hace distinta de las que ya existen","apps que ya existen","aplicaciones similares","quiénes son sus competidores"],"a":["Sí, hay referentes, como Google Interview Warmup, Huru, Yoodli, Final Round AI, Pramp o interviewing.io.","Según su información oficial, a cada uno le falta algo: adaptación local, modo sin conexión, preguntas por cargo, o no depender de otra persona.","No decimos que seamos mejores; decimos que nadie más junta las cuatro características, y eso lo vamos a contrastar con usuarios."],"t":[[0.25,11.19],[12.09,24.96],[25.86,36.35]],"dur":36.65},{"id":"10","cat":"Mercado y competencia","q":"¿En qué se diferencia de practicar con ChatGPT?","alt":["chatgpt","chat gpt","inteligencia artificial general","por qué no usar chatgpt","un chatbot"],"a":["Está pensada específicamente para entrevistas.","Evalúa con una pauta fija y criterios conocidos, y guarda tu historial para que veas tu progreso.","Suma indicadores de lenguaje corporal cuidando tu privacidad, y te deja practicar sin conexión.","Con un chat general no tienes esa pauta ni ese seguimiento."],"t":[[0.25,4.79],[5.69,13.44],[14.34,22.16],[23.06,28.29]],"dur":28.59},{"id":"11","cat":"La app","q":"¿Qué hace la app?","alt":["funcionalidades","qué funciones tiene","cómo se usa","recorrido","qué puede hacer el usuario","cómo se usa la app paso a paso","flujo de la app","qué ve el usuario"],"a":["Te escucha, te observa y te muestra cómo vas.","Eliges tu cargo y tu nivel, practicas con rondas cortas de preguntas y respondes escribiendo o hablando.","Al final ves tu puntaje, la respuesta esperada y el detalle por pregunta.","También tiene un test de nivelación, entrevistas simuladas con historial y práctica sin conexión."],"t":[[0.25,4.64],[5.54,13.75],[14.65,21.03],[21.93,29.76]],"dur":30.06},{"id":"12","cat":"La app","q":"¿Cómo funciona el test de nivelación?","alt":["nivelación","test de nivel","diagnóstico","nivel sugerido","junior senior"],"a":["Compara el nivel que tú declaras con lo que pide el cargo.","Respondes preguntas de nivel junior a senior, sin ayuda, por texto o dictado.","Al final te sugiere un nivel y te dice qué habilidades reforzar primero, con su prioridad."],"t":[[0.25,4.88],[5.78,12.77],[13.67,20.82]],"dur":21.12},{"id":"13","cat":"La app","q":"¿Cómo funciona la entrevista simulada?","alt":["simulación","simulada","videollamada","historial de simulaciones","reporte"],"a":["Es lo más parecido a una entrevista real.","Puedes responder por texto, escrito o dictado, o por videollamada.","Cada simulación queda en tu historial con su fecha y su nivel, y al tocarla se abre su reporte.","La demostración del análisis corporal es parte del plan premium."],"t":[[0.25,4.11],[5.01,11.21],[12.11,19.47],[20.37,25.75]],"dur":26.05},{"id":"14","cat":"La app","q":"¿Cómo evalúa las respuestas?","alt":["cómo corrige","cómo revisa","cómo califica","puntaje","rúbrica","cómo se evalúa","retroalimentación del plan gratuito","comparador de textos","cómo calcula el puntaje","cómo corrigen las respuestas abiertas"],"a":["Depende del plan.","En el gratuito, las respuestas abiertas se comparan con la respuesta esperada usando un comparador de textos, sin IA.","En el premium, se evalúan con un proveedor externo de IA de texto, siempre junto con la rúbrica.","Y las preguntas de alternativas se corrigen directo con la respuesta correcta."],"t":[[0.25,2.65],[3.55,12.98],[13.88,21.87],[22.77,28.8]],"dur":29.1},{"id":"15","cat":"La app","q":"¿Qué inteligencia artificial usan?","alt":["qué ia","qué modelo de lenguaje","proveedor de ia","openai","llm","qué ia de texto"],"a":["Usamos dos tipos de IA.","Para el texto, un proveedor externo, conectado con una interfaz compatible con OpenAI, para poder cambiarlo si es necesario, y con un tope de gasto configurable.","Y para el lenguaje corporal, un modelo propio que entrenamos nosotros y que corre en nuestro servidor."],"t":[[0.25,3.25],[4.15,17.45],[18.35,26.15]],"dur":26.45},{"id":"16","cat":"La app","q":"¿De dónde salen las preguntas?","alt":["banco de preguntas","cuántas preguntas","748","setecientas","28 cargos","quién hizo las preguntas"],"a":["Tenemos un banco aprobado de setecientas cuarenta y ocho preguntas para veintiocho cargos.","Hay preguntas de alternativas y de desarrollo, técnicas y conductuales.","Y consideramos en el presupuesto una revisión del contenido por especialistas."],"t":[[0.25,7.26],[8.16,14.47],[15.37,21.71]],"dur":22.01},{"id":"17","cat":"La app","q":"¿Por qué solo Android?","alt":["ios","iphone","por qué no ios","multiplataforma","requisitos del teléfono","qué teléfonos","versión para computador","versión web","funciona en cualquier teléfono"],"a":["Por el alcance de veinte semanas preferimos un solo sistema.","Elegimos Android nativo por la integración con la cámara, los permisos y el procesamiento en el teléfono.","Funciona desde Android 7.0 con cámara frontal, y el dictado por voz pide Android 12 o superior.","iOS queda para una etapa posterior."],"t":[[0.25,5.39],[6.29,14.52],[15.42,24.51],[25.41,29.35]],"dur":29.65},{"id":"18","cat":"La app","q":"¿Qué pasa si no hay internet?","alt":["sin conexión","offline","sin señal","sin red","modo sin conexión","funciona sin internet"],"a":["Puedes seguir practicando con preguntas generales que quedan guardadas en el teléfono.","Sin señal, la app igual te revisa con las respuestas correctas guardadas y te da un feedback general, sin IA.","Tus respuestas quedan pendientes y se envían solas cuando vuelve la red.","La retroalimentación personalizada con IA es del plan premium y necesita conexión."],"t":[[0.25,6.83],[7.73,16.73],[17.63,23.19],[24.09,30.74]],"dur":31.04},{"id":"19","cat":"La app","q":"¿Cómo se sincronizan las respuestas al volver la conexión?","alt":["sincronización","se pierden datos","pendientes","sqldelight","base local","conflictos","se pueden perder datos al sincronizar","se pierden las respuestas","qué pasa con las respuestas guardadas"],"a":["Las respuestas quedan en una base local del teléfono, con SQLDelight, marcadas como pendientes.","Cuando vuelve la conexión, se envían al servidor, que las vuelve a corregir, y la nota que queda en el historial es la del servidor.","Nuestra meta es cero pérdidas, y la vamos a probar con cincuenta operaciones y tres cortes de red."],"t":[[0.25,8.77],[9.67,19.61],[20.51,28.4]],"dur":28.7},{"id":"20","cat":"Cámara, IA y ética","q":"¿Cómo funciona el análisis del lenguaje corporal?","alt":["cámara","análisis corporal","mediapipe","video","cómo analiza el cuerpo","lenguaje no verbal"],"a":["El video se procesa en el teléfono.","Con MediaPipe se obtienen puntos de referencia de la pose, la cara y las manos, a unos diez fotogramas por segundo.","Al servidor solo viajan esas mediciones, nunca el video.","Ahí el modelo estima veinte indicadores, en ventanas de unos dos segundos."],"t":[[0.25,3.71],[4.61,13.8],[14.7,20.0],[20.9,27.31]],"dur":27.61},{"id":"21","cat":"Cámara, IA y ética","q":"¿La app detecta nervios, emociones o si alguien miente?","alt":["emociones","nervios","mentiras","detecta si miente","reconocimiento de emociones","estado de ánimo","detecta si estoy nervioso","reconoce emociones","por qué la ley europea","ley de ia europea"],"a":["No.","Solo describe conductas observables, como el contacto visual o la duración, comparadas con tu propia línea base, nunca con otras personas.","Usamos como referente la Ley de IA de la Unión Europea, que en su artículo cinco prohíbe inferir emociones en el trabajo y en la educación.","Además, la investigación muestra que las señales no verbales casi no sirven para detectar mentiras."],"t":[[0.25,2.12],[3.02,14.45],[15.35,25.98],[26.88,35.25]],"dur":35.55},{"id":"22","cat":"Cámara, IA y ética","q":"Si el video se procesa en el teléfono, ¿por qué el análisis necesita internet?","alt":["por qué necesita internet","procesa en el servidor","gpu","por qué no todo en el teléfono"],"a":["Porque el teléfono solo extrae los puntos de referencia del cuerpo y la cara.","Los veinte indicadores los calcula nuestro modelo en el servidor, con GPU.","Lo único que viaja son esas mediciones, nunca el video."],"t":[[0.25,6.2],[7.1,13.65],[14.55,19.74]],"dur":20.04},{"id":"23","cat":"Cámara, IA y ética","q":"¿Qué indicadores mide?","alt":["cuáles son los 20 indicadores","qué mide","contacto visual","postura","qué conductas","qué mide la cámara","qué pasa si el modelo se equivoca","indicadores inestables","errores del modelo"],"a":["Son conductas observables, como el contacto visual, la postura, tocarse la cara o cabecear.","El contacto visual y la duración se comparan con tu propia línea base.","Algunos, como el cruce de brazos o los brazos en la mesa, todavía son inestables, así que no los mostramos como validados."],"t":[[0.25,8.65],[9.55,15.31],[16.21,26.55]],"dur":26.85},{"id":"24","cat":"Cámara, IA y ética","q":"¿Qué tan bueno es el modelo?","alt":["resultados del modelo","precisión","acierto","d37","86 por ciento","métricas","exactitud","qué tan preciso es el análisis corporal","precisión del análisis corporal","porcentaje de acierto"],"a":["El modelo vigente se llama d37 y es un conjunto de cuatro redes neuronales.","Toma 343 características y entrega 20 indicadores, en ventanas de dos segundos.","En el conjunto de prueba tuvo un acierto macro de 86,24 por ciento, frente a 81,79 de la versión inicial.","Son pruebas exploratorias, no una validación profesional."],"t":[[0.25,7.57],[8.47,16.75],[17.65,28.76],[29.66,35.04]],"dur":35.34},{"id":"25","cat":"Cámara, IA y ética","q":"¿El modelo es estadísticamente mejor que la versión inicial?","alt":["significativo","estadísticamente","valor p","p 0,433","por qué eligieron d37","d36"],"a":["No lo afirmamos.","La comparación por participante dio un p de 0,433, así que no podemos decir que sea estadísticamente mejor.","Lo elegimos porque tuvo mejor resultado sobre el mismo conjunto de prueba, y sigue en validación.","Por ejemplo, el d36 ganó en validación pero perdió en la prueba, y por eso no lo activamos."],"t":[[0.25,2.82],[3.72,13.73],[14.63,22.43],[23.33,31.63]],"dur":31.93},{"id":"26","cat":"Cámara, IA y ética","q":"¿Con qué datos entrenaron el modelo?","alt":["datos de entrenamiento","dataset","cuántas personas","muestras","cuántos datos"],"a":["Son pruebas exploratorias: 86 muestras de validación y 117 de prueba.","La comparación por participante usó 29 personas.","Todavía falta ampliar los datos, y eso es parte de lo que viene."],"t":[[0.25,7.93],[8.83,14.04],[14.94,20.6]],"dur":20.9},{"id":"27","cat":"Cámara, IA y ética","q":"¿El análisis de la cámara ya funciona en la app?","alt":["estado real","ya está integrado","funciona la cámara","está terminado el análisis","la app graba","se graba video","graba a las personas","integración de mediapipe"],"a":["Hoy la app muestra la cámara, pide tu consentimiento antes y te deja detenerla.","No se graba ni se sube video ni audio.","La extracción con MediaPipe y la conexión con el modelo todavía están por integrar: la app ya tiene preparado el punto donde se conecta."],"t":[[0.25,6.9],[7.8,11.54],[12.44,22.45]],"dur":22.75},{"id":"28","cat":"Cámara, IA y ética","q":"¿Cómo protegen la privacidad de los usuarios?","alt":["privacidad","datos personales","seguridad de los datos","consentimiento","dónde queda el video"],"a":["Pedimos consentimiento antes de usar la cámara, y la videollamada es opcional.","El video nunca sale del teléfono; solo viajan mediciones.","Todo va por HTTPS, con accesos de mínimo privilegio, y el servidor de IA está en una red privada."],"t":[[0.25,6.83],[7.73,13.51],[14.41,23.55]],"dur":23.85},{"id":"29","cat":"Negocio y finanzas","q":"¿Cuál es el modelo de negocio?","alt":["planes","precios","cuánto cuesta la app","cómo gana dinero","modelo de ingresos","premium","plan gratuito","cuánto cuesta el plan premium","precio del premium","diferencia entre el plan gratuito y el premium","plan gratis y pagado","cuánto cuesta la licencia institucional","precio de la licencia institucional","plan institucional","suscripción mensual","cuánto cuesta la suscripción"],"a":["Tenemos tres planes.","El gratuito, con banco de preguntas, nivelación, historial y feedback automático, y un cupo limitado de reportes con IA.","El premium, a 3.990 pesos al mes, con más reportes de IA y videoentrevista con análisis corporal.","Y el institucional, a 12.000 pesos por usuario al año, con licencias y un panel de seguimiento."],"t":[[0.25,2.96],[3.86,14.69],[15.59,25.47],[26.37,34.49]],"dur":34.79},{"id":"30","cat":"Negocio y finanzas","q":"¿El proyecto es rentable?","alt":["van","tir","rentabilidad","es viable","cuánto gana","recuperación","en cuántos años se recupera la inversión","periodo de recuperación","payback","plazo de recuperación"],"a":["En el escenario base, sí.","A cinco años, con una tasa del 12 por ciento, el VAN es de 9,6 millones de pesos y la TIR es de 21,4 por ciento.","La inversión se recupera en 3,9 años, o 4,4 si se descuenta.","Pero es sensible: depende de que se concreten las licencias institucionales."],"t":[[0.25,3.49],[4.39,15.96],[16.86,23.63],[24.53,31.03]],"dur":31.33},{"id":"31","cat":"Negocio y finanzas","q":"¿Qué es el VAN y qué es la TIR?","alt":["explique el van","qué significa la tir","valor actual neto","tasa interna de retorno"],"a":["El VAN es el valor de hoy de todo lo que genera el proyecto en cinco años, descontado al 12 por ciento, menos la inversión.","Si es positivo, el proyecto crea valor.","La TIR es la tasa con la que el VAN queda en cero: como la nuestra es 21,4 por ciento, supera el 12 por ciento que le exigimos."],"t":[[0.25,10.09],[10.99,15.31],[16.21,27.35]],"dur":27.65},{"id":"32","cat":"Negocio y finanzas","q":"¿Por qué usaron una tasa del 12 por ciento?","alt":["tasa de descuento","12 por ciento","por qué 12","impuesto 25"],"a":["La tasa de descuento del 12 por ciento y el impuesto del 25 por ciento son supuestos del equipo para un emprendimiento de esta etapa.","El impuesto se calcula con arrastre de pérdidas.","Y justamente por ser supuestos, sensibilizamos el resultado con menos usuarios."],"t":[[0.25,10.52],[11.42,15.89],[16.79,23.96]],"dur":24.26},{"id":"33","cat":"Negocio y finanzas","q":"¿Qué pasa si llegan menos usuarios?","alt":["sensibilidad","escenarios","menos adopción","20 por ciento menos","30 por ciento menos","riesgo financiero","van negativo"],"a":["Es la parte más sensible.","Con 20 por ciento menos usuarios, el VAN baja a menos 2,8 millones, y con 30 por ciento menos, a menos 9 millones.","Con cerca de un 15 por ciento menos de usuarios, el VAN llega a cero.","Por eso el piloto mide la conversión a premium y el interés de las instituciones antes de invertir más."],"t":[[0.25,3.18],[4.08,15.31],[16.21,22.38],[23.28,31.01]],"dur":31.31},{"id":"34","cat":"Negocio y finanzas","q":"¿Y si no llegan instituciones?","alt":["plan b","sin licencias","sin instituciones","solo premium","si no venden licencias"],"a":["Sin licencias institucionales, el VAN sería de menos 46,4 millones.","Nuestro plan B es subir la conversión a premium de 4 a 6,6 por ciento: unos 2.000 suscriptores el año cinco en vez de 1.200.","Con eso, el VAN llega a cero sin vender ninguna licencia.","Otra vía sería subir el premium a unos 6.590 pesos al mes."],"t":[[0.25,7.83],[8.73,19.99],[20.89,26.39],[27.29,33.93]],"dur":34.23},{"id":"35","cat":"Negocio y finanzas","q":"¿De dónde salen los usuarios del primer año?","alt":["supuestos de usuarios","90 suscriptores","3000 usuarios","conversión","cuántos usuarios","cuánto ganarían el primer año","ingresos del primer año","proyección de usuarios"],"a":["El caso base parte con 3.000 usuarios activos y una conversión a premium del 3 por ciento: 90 suscriptores el año uno.","Y llega a 1.200 suscriptores premium el año cinco.","Son supuestos del escenario base, no datos validados: por eso sensibilizamos y el piloto mide la demanda real."],"t":[[0.25,10.21],[11.11,16.22],[17.12,26.39]],"dur":26.69},{"id":"36","cat":"Negocio y finanzas","q":"¿Cuánto cuesta el proyecto?","alt":["inversión","costo total","presupuesto","17 millones","cuánto costó","inversión inicial","cuánto dinero necesitan para partir","cuánto necesitan para empezar"],"a":["La inversión inicial es de 17,8 millones de pesos.","Casi el 81 por ciento es el trabajo del equipo: tres personas, veinte horas semanales, durante veinte semanas, a 12.000 pesos la hora.","Son 1.200 horas, que suman 14,4 millones.","El resto es revisión de contenido, adquisiciones del piloto y un 10 por ciento de contingencia."],"t":[[0.25,5.96],[6.86,18.91],[19.81,25.69],[26.59,34.39]],"dur":34.69},{"id":"37","cat":"Negocio y finanzas","q":"¿Por qué valorizan horas que el equipo no cobra?","alt":["horas del equipo","valorización","por qué cobran horas","trabajo no pagado","costo del equipo"],"a":["Para reflejar el costo real de construir el prototipo.","Si hubiera que contratar a un equipo para hacerlo, ese sería el costo.","Por eso es una valorización, no un desembolso."],"t":[[0.25,4.93],[5.83,11.71],[12.61,17.36]],"dur":17.66},{"id":"38","cat":"Negocio y finanzas","q":"¿Cuánto cuesta operar la app?","alt":["costos de operación","infraestructura","servidores","nube","costos mensuales","1.192.000","adquisiciones","cuánto cuestan los servidores","costo de los servidores","costo de la nube","railway","cuánto cuesta mantener la app funcionando","costo mensual","costo de mantener la app"],"a":["Las adquisiciones del piloto suman 1.192.000 pesos: la nube, el modelo corporal y la logística del piloto.","En producción contratamos servidores en dos zonas, unos 105,8 dólares al mes, o 1.269.600 pesos al año, que ya está incluido en el flujo.","Ese costo se duplica el año tres y se triplica el año cinco, a medida que crecen los usuarios."],"t":[[0.25,10.62],[11.52,26.42],[27.32,35.17]],"dur":35.47},{"id":"39","cat":"Negocio y finanzas","q":"¿Cuánto cuesta cada reporte con IA?","alt":["costo de la ia","costo por reporte","tokens","cupos","cuántos reportes"],"a":["Con el presupuesto de IA del año cinco, el techo teórico es de unos 2,40 pesos por reporte en premium.","Los cupos propuestos son 3 reportes semanales en el gratuito y 20 en el premium, y están por aprobar.","El consumo real se mide en el piloto, antes de contratar."],"t":[[0.25,9.13],[10.03,18.24],[19.14,24.49]],"dur":24.79},{"id":"40","cat":"Negocio y finanzas","q":"¿Consideraron la comisión de Google Play?","alt":["google play","comisión","iva","precios netos"],"a":["Los precios son netos de IVA, y Google Play cobra un 15 por ciento de comisión.","Además, la inversión inicial incluye el registro de desarrollador en Google Play, de 25 dólares."],"t":[[0.25,7.09],[7.99,16.77]],"dur":17.07},{"id":"41","cat":"Arquitectura y operación","q":"¿Cómo es la arquitectura?","alt":["arquitectura","diagrama","componentes","cómo está construida","ktor","nginx","postgresql","backend","qué base de datos usan","base de datos","qué tecnologías usaron","stack tecnológico","por qué ktor"],"a":["Son cuatro capas: el teléfono, la entrada, la IA y los datos.","La app Android se conecta por HTTPS, con autenticación JWT, a dos Nginx: A principal y B de refuerzo.","Detrás está el backend en Ktor, que coordina la IA de texto externa, el modelo corporal y la base PostgreSQL.","La base tiene una réplica en la otra zona."],"t":[[0.25,7.26],[8.16,19.39],[20.29,30.32],[31.22,35.28]],"dur":35.58},{"id":"42","cat":"Arquitectura y operación","q":"¿Tienen alta disponibilidad?","alt":["disponibilidad","qué pasa si se cae un servidor","redundancia","failover","dos zonas","caída","qué pasa si se cae la base de datos","se cae el servidor principal"],"a":["No la afirmamos.","Tenemos redundancia en el diseño: dos Nginx y una réplica de la base de datos en otra zona.","Pero la GPU sigue siendo un posible punto único de falla, y la conmutación entre zonas todavía no se ha probado.","La meta del piloto es al menos 95 por ciento de disponibilidad en 40 horas de prueba."],"t":[[0.25,2.79],[3.69,11.78],[12.68,21.92],[22.82,30.62]],"dur":30.92},{"id":"43","cat":"Arquitectura y operación","q":"¿Qué pasa si se cae la GPU o la IA?","alt":["falla la gpu","se cae la ia","punto único de falla","modo degradado","si falla el proveedor","qué pasa si se cae la inteligencia artificial","si falla la ia","si el proveedor de ia no responde"],"a":["La app tiene modos degradados.","Si falla la IA, puede dar un feedback genérico, seguir con la práctica sin conexión o hacer la entrevista sin indicadores corporales.","La GPU está identificada como riesgo, y por eso proponemos monitorearla y probar la recuperación."],"t":[[0.25,3.66],[4.56,15.29],[16.19,24.39]],"dur":24.69},{"id":"44","cat":"Arquitectura y operación","q":"¿Qué son el RPO y el RTO?","alt":["rpo","rto","recuperación","continuidad","24 horas","8 horas","pérdida de datos","cuánto tardan en recuperarse de una caída","tiempo de recuperación","cuántos datos podrían perder"],"a":["El RPO es cuántos datos podríamos perder si algo falla, y el RTO es cuánto tardamos en volver a operar.","Nuestros objetivos iniciales para el piloto son un RPO de hasta 24 horas y un RTO de hasta 8 horas.","Son objetivos propuestos, no resultados: los vamos a medir con un simulacro de caída de la zona A."],"t":[[0.25,9.59],[10.49,20.11],[21.01,29.65]],"dur":29.95},{"id":"45","cat":"Arquitectura y operación","q":"¿Qué es la replicación WAL?","alt":["wal","réplica","replicación","respaldo","backup","respaldos","cada cuánto respaldan","respaldos diarios","copia de seguridad"],"a":["PostgreSQL anota cada cambio en un registro, el WAL, y se lo envía a la réplica para mantenerla al día.","Las escrituras van al servidor principal.","Y una réplica no reemplaza a un respaldo: por eso también hay respaldos diarios."],"t":[[0.25,9.39],[10.29,14.16],[15.06,21.97]],"dur":22.27},{"id":"46","cat":"Arquitectura y operación","q":"¿Cuáles son los principales riesgos?","alt":["riesgos","seguridad","endpoints de prueba","vulnerabilidades","matriz de riesgos","p0"],"a":["El riesgo más grave eran las rutas de prueba sin autenticación, y ya está cerrado: quedan apagadas por defecto y el servidor del piloto no arranca si se activan.","Los otros riesgos prioritarios son los eventos inestables del modelo y la disponibilidad.","Para cada uno tenemos un tratamiento propuesto y un responsable."],"t":[[0.25,12.66],[13.56,20.49],[21.39,26.75]],"dur":27.05},{"id":"47","cat":"Arquitectura y operación","q":"¿Cumplen con las normas ISO?","alt":["iso","normas","certificación","27001","25010","estándares","cumplimiento"],"a":["Usamos las normas ISO como marco de referencia; no estamos certificados.","La 27001 y 27002 para seguridad de la información, la 25010 para calidad del software, la 20000-1 para gestión del servicio, la 31000 para riesgos y la 22301 para continuidad.","Cada una la aterrizamos en controles concretos, como HTTPS, accesos de mínimo privilegio o la medición de RPO y RTO."],"t":[[0.25,6.85],[7.75,26.73],[27.63,39.39]],"dur":39.69},{"id":"48","cat":"Arquitectura y operación","q":"¿Cómo probaron el sistema?","alt":["pruebas","testing","cuántas pruebas","1.430","pruebas automatizadas","calidad"],"a":["Tenemos 1.430 pruebas automatizadas, con un 99,2 por ciento aprobadas.","Pero eso no reemplaza las pruebas en teléfonos reales ni una revisión de seguridad completa.","Por eso el plan de validación incluye el recorrido completo en teléfonos, la paridad del modelo y cincuenta operaciones con tres cortes de red."],"t":[[0.25,8.91],[9.81,17.13],[18.03,28.45]],"dur":28.75},{"id":"49","cat":"Arquitectura y operación","q":"¿Cuáles son las metas del piloto?","alt":["metas","indicadores de éxito","kpi","qué van a medir","criterios de aceptación","indicadores del piloto","cómo medirán el piloto","cómo saben si el piloto funcionó"],"a":["Que el 95 por ciento de las respuestas de texto llegue en cinco segundos o menos.","Al menos 95 por ciento de disponibilidad en 40 horas de prueba.","Y cien por ciento de sincronización sin pérdidas.","En el negocio, medimos el interés institucional, la conversión a premium y el costo real de IA por reporte."],"t":[[0.25,7.31],[8.21,14.54],[15.44,20.05],[20.95,29.88]],"dur":30.18},{"id":"50","cat":"Equipo y cierre","q":"¿Qué metodología usaron?","alt":["metodología","scrum","sprints","cómo se organizaron","planificación","gestión del proyecto","cómo se organizó el equipo","cuántos integrantes","integrantes del equipo","cuánto tiempo les tomó","cuánto duró el desarrollo","roles del equipo"],"a":["Usamos Scrum adaptado, con diez sprints de dos semanas: veinte semanas en total.","Somos tres integrantes, con unas veinte horas semanales cada uno.","Lo elegimos porque había cosas inciertas que solo se resolvían probando en ciclos cortos, como la calidad del feedback, el modelo de visión, los permisos de cámara y el modo sin conexión."],"t":[[0.25,7.57],[8.47,14.57],[15.47,29.51]],"dur":29.81},{"id":"51","cat":"Equipo y cierre","q":"¿Qué les falta por hacer?","alt":["limitaciones","qué no alcanzaron","pendientes","debilidades","qué mejorarían","qué les faltó","qué quedó pendiente","qué no se alcanzó a hacer"],"a":["Lo tenemos claro.","Falta integrar el análisis corporal de punta a punta en la app, probar en teléfonos reales y validar la conmutación entre zonas.","Y falta medir con usuarios la conversión a premium y el interés de las instituciones.","Por eso decimos que es viable, si se valida con usuarios."],"t":[[0.25,2.6],[3.5,13.41],[14.31,20.99],[21.89,27.21]],"dur":27.51},{"id":"52","cat":"Equipo y cierre","q":"¿Cuál es el siguiente paso?","alt":["próximos pasos","qué viene","piloto","futuro del proyecto","cómo sigue","qué harían después","qué sigue","qué viene ahora"],"a":["El siguiente paso es el piloto, de dos meses y sin cobro a usuarios.","Ahí medimos el interés institucional, la conversión a premium y el costo real de IA por reporte.","Y validamos de punta a punta el modelo corporal y los dos Nginx."],"t":[[0.25,6.47],[7.37,15.21],[16.11,21.99]],"dur":22.29},{"id":"53","cat":"Equipo y cierre","q":"¿Por qué deberíamos creer que el proyecto es viable?","alt":["conclusión","por qué es viable","convénzanos","factibilidad","resumen final"],"a":["Porque las tres partes se sostienen.","Hay una necesidad real, la solución ya tiene un prototipo que funciona y cuida la privacidad, y el negocio es rentable con licencias institucionales.","Pero somos honestos: es sensible a la adopción, y por eso el piloto es clave."],"t":[[0.25,3.71],[4.61,16.39],[17.29,24.01]],"dur":24.31},{"id":"54","cat":"Cámara, IA y ética","q":"¿El modelo puede tener sesgos?","alt":["sesgos","sesgo","es justo con todas las personas","discrimina","discriminación","personas distintas","evaluación justa"],"a":["Es un riesgo que tomamos en serio.","Por eso la app no juzga a la persona ni adivina emociones: solo describe conductas observables.","El contacto visual y la duración se comparan con tu propia línea base, no con otras personas.","Y como los datos todavía son pocos, el modelo sigue en validación y no lo presentamos como definitivo."],"t":[[0.25,3.66],[4.56,12.45],[13.35,21.11],[22.01,30.38]],"dur":30.68},{"id":"55","cat":"Mercado y competencia","q":"¿Cómo van a conseguir usuarios?","alt":["captar usuarios","conseguir clientes","llegar a los usuarios","estrategia comercial","difusión","cómo la van a vender","marketing","canales"],"a":["Por dos caminos.","Las personas llegan por el plan gratuito, y las que quieren más retroalimentación pasan al premium.","Y las instituciones, como centros de empleabilidad, compran licencias para acompañar a muchos estudiantes y egresados a la vez.","Cuál de los dos funciona mejor lo medimos en el piloto, antes de invertir más."],"t":[[0.25,2.7],[3.6,10.97],[11.87,21.95],[22.85,29.35]],"dur":29.65}]</script>
+<script type="application/json" id="kb">"PRESENTACIÓN DE LA DEFENSA (24 diapositivas, con notas del orador)\n### Diapositiva 1 · Portada\nProyecto de título · Ingeniería en Informática\nEntrevistas IA\nPreparación de entrevistas laborales con inteligencia artificial\nDefensa de proyecto · Factibilidad del prototipo\nFactibilidad técnica y financiera del prototipo Android\nIntegrantes\nSebastián Lara · Nicolás Vicencio · Víctor Molina\nIngeniería en Informática, INACAP · Docente: Pedro Ulloa\nMetodología: Scrum adaptado · 10 sprints de 2 semanas\nMétodo STAR\n79 / 100\nPráctica sin conexión\nNOTA DEL ORADOR: Apertura: Entrevistas IA propone un entorno de práctica de entrevistas laborales con retroalimentación sobre las respuestas y determinados indicadores de comunicación no verbal. Hoy analizamos la viabilidad técnica del prototipo y su evaluación financiera.\n\n### Diapositiva 2 · Contexto y problema\nContexto\nPracticar una entrevista es fácil. Saber qué mejorar no tanto.\nCuéntame de un conflicto con un compañero de trabajo y cómo lo resolviste.\nMétodo STAR · lo que espera escuchar quien entrevista\nS Situación\n¿Qué pasó?\nT Tarea\n¿Qué tenías que hacer?\nA Acción\n¿Qué hiciste?\n? R Resultado\n¿Cómo terminó?\nEsto faltó\nLo innovador: la app revisa tu respuesta con una pauta basada en el método STAR y te dice qué parte faltó.\nIlustración conceptual, no una captura de la app. La necesidad se valida con usuarios.\nNOTA DEL ORADOR: Ejemplo: después de egresar, practicamos una respuesta, pero nadie nos dice qué mejorar. Al centro, el método STAR: situación, tarea, acción y resultado. La respuesta del ejemplo cumple las tres primeras partes y le falta el resultado; la app lo detecta con una pauta basada en STAR y lo explica. Presentarlo como planteamiento del proyecto, sin afirmar prevalencia ni resultados de estudios que no constan.\n\n### Diapositiva 3 · Objetivo y solución\nObjetivo y solución\nUna app Android para practicar y recibir retroalimentación con criterios claros\n1\nEscucha\nPráctica textual, escrita o dictada\n2\nObserva\nAnálisis de indicadores no verbales\n3\nMuestra cómo vas\nConsulta de resultados y avance\n0\nsemanas de desarrollo\n0\nintegrantes\nAndroid 7.0+\nteléfonos compatibles\nNOTA DEL ORADOR: El alcance inicial no incluía alta disponibilidad. El diseño actualizado incorpora redundancia entre zonas, pero no se ha validado disponibilidad ni failover. iOS queda fuera del alcance; análisis audiovisual requiere conexión.\n\n### Diapositiva 4 · Mercado: oportunidad y usuarios\nMercado · oportunidad\nUn universo de cientos de miles de personas que buscan trabajo\n0 %\nde las habilidades de los trabajadores cambiará hacia 2030 (WEF, 2025)\n0 %\nde los profesionales de talento cree que la IA cambiará cómo se contrata (LinkedIn, 2025)\n+ 0\nestudiantes activos en INACAP, con cerca de 500.000 egresados (2024)\nSegmento B2C · inicial\nPersonas que buscan trabajo\nPartimos por estudiantes y egresados, y sirve a cualquiera que prepare entrevistas en español con un teléfono Android.\nSegmento B2B · proyección\nInstituciones y empleabilidad\nCentros que acompañan grandes cohortes con recursos limitados y necesitan una herramienta escalable.\nLas cifras describen contexto y universo potencial, no demanda medida. La encuesta y las entrevistas a usuarios se aplican en el piloto.\nNOTA DEL ORADOR: Mercado, oportunidad. 39% de las habilidades cambiará hacia 2030 (Foro Económico Mundial 2025); 73% de los profesionales de talento cree que la IA cambiará la contratación (LinkedIn 2025). INACAP informa más de 100.000 estudiantes activos y cerca de 500.000 egresados: es la referencia de un solo cliente institucional. Son cifras de contexto, no demanda medida; la encuesta y las entrevistas se aplican en el piloto. Duración sugerida: 1,5 minutos.\n\n### Diapositiva 5 · Competidores y diferencial\nMercado · competencia\nHay referentes, pero ninguno junta las 4 C\nReferentes · lo que les falta\nGoogle Interview Warmup Sin adaptación local\nHuru Sin modo sin conexión\nYoodli Sin preguntas por cargo\nFinal Round AI Sin modo sin conexión ni pauta local\nPramp · interviewing.io Depende de otras personas\nEntrevistas IA junta las cuatro características\nC argo\nMás de 700 preguntas para 28 cargos\nC onexión\nPractica sin internet\nC uerpo\nLenguaje corporal, sin adivinar emociones\nC ontexto\nPensada para Chile y Latinoamérica\nSegún la información oficial de cada plataforma. Las diferencias se contrastan con usuarios.\nNOTA DEL ORADOR: Competencia. A la izquierda, lo que le falta a cada referente según su información oficial (Tabla 9 del informe): Google Interview Warmup, Huru, Yoodli, Final Round AI, Pramp e interviewing.io. A la derecha, las 4 C, las cuatro características de Entrevistas IA: cargo (748 preguntas para 28 cargos), conexión (práctica sin internet), cuerpo (feedback corporal limitado a conductas observables) y contexto (Chile y Latinoamérica). Son diferencias a contrastar con usuarios del piloto, no una afirmación de superioridad. Duración sugerida: 1,5 minutos.\n\n### Diapositiva 6 · Modelo de ingresos\nNegocio · ingresos\nTres planes: gratuito , premium e institucional\nGratuito\n$0\nBanco de preguntas aprobado, nivelación, historial y feedback automático. Cupo limitado de reportes con IA y 3 sesiones de prueba de videoentrevista.\nPremium · B2C\n$3.990 /mes\nMayor cupo de reportes con IA textual y videoentrevista con análisis corporal. A futuro, estadísticas avanzadas.\nInstitucional · B2B\n$12.000 /año\nPor usuario. Licencias con panel de seguimiento y contenidos por carrera.\nNOTA DEL ORADOR: Modelo de ingresos ya implementado en el sistema: plan gratuito con cupo limitado de IA, premium a $3.990 mensuales e institucional a $12.000 por usuario al año. Precios netos de IVA; Google Play cobra 15%. Los cupos (3 reportes semanales en gratuito y 20 en premium) están por aprobar. Techo teórico de unos $2,40 por reporte en premium con el presupuesto de IA del año 5. Duración sugerida: 1,5 minutos.\n\n### Diapositiva 7 · Rentabilidad y escenarios\nNegocio · rentabilidad\nVAN de $9,6 millones si se concretan las licencias\nVAN a 5 años · 12%\n$ 0\nTIR\n0 %\nRecuperación\n0 años\n4,4 años descontada\nIngresos proyectados · escenario base (millones de pesos)\nAño 1 $9,1 M\nAño 2 $24,9 M\nAño 3 $47,9 M\nAño 4 $70,9 M\nAño 5 $95,9 M\nNOTA DEL ORADOR: Flujo a cinco años (2027 a 2031), escenario base, tasa de descuento 12% e impuesto 25%. VAN $9.643.283, TIR 21,4%, recuperación simple en 3,9 años y descontada en 4,4. Ingresos de $9.109 millones el año 1 a $95.856 millones el año 5; ese año 60% viene de suscripciones premium y 40% de licencias institucionales. Duración sugerida: 1,5 minutos.\n\n### Diapositiva 8 · Menor adopción\nNegocio · escenarios\nCon menos adopción , el VAN se vuelve negativo\nVAN a 5 años al 12% · por escenario (millones de pesos)\nBase\nUsuarios premium: año 1 = 90 · año 5 = 1.200 · Recuperación 3,9 años\n$9,6 M\n20% menos usuarios\nUsuarios premium: año 1 = 72 · año 5 = 960 · Recuperación 4,4 años\n−$2,8 M\n30% menos usuarios\nUsuarios premium: año 1 = 63 · año 5 = 840 · Recuperación 4,9 años\n−$9,0 M\n30% menos usuarios y mitad de instituciones\nNo recupera la inversión\n−$38,0 M\nSin licencias institucionales\nNo recupera la inversión\n−$46,4 M\nPlan B · sin instituciones\nPremium de 4% a 6,6%\nCon unos 2.000 suscriptores el año 5 (hoy 1.200), el VAN llega a cero sin vender ninguna licencia.\nNOTA DEL ORADOR: Escenarios de menor adopción. El caso base parte con 90 suscriptores premium el año 1 (3.000 usuarios activos con 3% de conversión) y llega a 1.200 el año 5. Los escenarios de 20% y 30% menos usuarios son cálculo propio con los supuestos y costos del informe (costos fijos, mismas instituciones): con cerca de 15% menos usuarios el VAN llega a cero. Sin licencias institucionales el VAN es −$46,4 millones y con 30% menos usuarios y la mitad de instituciones, −$38,0 millones; ambos son del informe. Por eso el piloto debe validar el interés institucional, la conversión a premium y el costo real por reporte antes de comprometer infraestructura de producción. Plan B si no llegan instituciones (cálculo propio con el flujo de caja del informe, mismos costos): subir la conversión a premium de 4% a 6,6%, unos 2.000 suscriptores el año 5 en vez de 1.200, lleva el VAN a cero sin vender ninguna licencia. Otra vía sería subir premium a unos $6.590 al mes. Con la mitad de las instituciones y los usuarios del caso base, el VAN sería −$15,6 M. Por eso la conversión a premium es uno de los tres supuestos que mide el piloto. Duración sugerida: 1,5 minutos.\n\n### Diapositiva 9 · Inversión y costos\nNegocio · inversión\nInversión del proyecto: 20 semanas\nDistribución del costo\nEquipo 80,9% Revisión 3,4% Adquisiciones 6,7% Contingencia 9,1%\nPartida Monto (CLP)\nDesarrollo del equipo (1.200 h × $12.000) $14.400.000\nRevisión de contenido por especialistas $600.000\nAdquisiciones y servicios del piloto $1.192.000\nSubtotal directo $16.192.000\nContingencia técnica (10%) $1.619.200\nInversión inicial\n$ 0\nCosto total de $17.811.200 más el registro en Google Play.\nNOTA DEL ORADOR: Costo total referencial de $17.811.200: 3 integrantes por 20 h semanales por 20 semanas a $12.000 la hora, más revisión de especialistas, servicios y piloto, y 10% de contingencia. Con el registro de desarrollador en Google Play (USD 25) la inversión inicial es de $17.836.200. El trabajo del equipo es una valorización, no un desembolso. Los montos son antes de impuestos y el dólar se toma a $1.000 como supuesto de cálculo. Duración sugerida: 1 minuto.\n\n### Diapositiva 10 · Tecnología y servicios\nNegocio · adquisiciones y tecnología\nLas adquisiciones del piloto suman $1.192.000\nNube del piloto $ 0\n+\nModelo corporal $ 0\n+\nPiloto y entrega $ 0\n=\nTotal del piloto $1.192.000\nEn producción · desde el año 1\n$1.269.600 al año\nServidores pagados en dos zonas (USD 105,8 al mes)\nYa incluido en el flujo de caja\nInfraestructura por año · crece con los usuarios\n$1,27 M Año 1\n$1,27 M Año 2\n$2,54 M Año 3\n$2,54 M Año 4\n$3,81 M Año 5\nEl consumo de IA y la arquitectura de dos zonas se validan en el piloto antes de contratar. USD a $1.000 como supuesto.\nNOTA DEL ORADOR: Adquisiciones del piloto, Tabla 54 del informe: $1.192.000, el mismo monto de la lámina anterior. Se compone de $32.000 de nube y servicios (Railway Hobby $20.000 e IA textual $12.000), $360.000 de provisión audiovisual para el modelo corporal, y $800.000 de piloto y entrega (logística $400.000, materiales $200.000 y demostración $200.000). La tecnología del piloto suma $392.000. El piloto dura 2 meses, sin cobro a usuarios. En producción se contratan servidores pagados: la arquitectura de dos zonas estima USD 105,8 al mes, o $1.269.600 al año, ya incluido en el flujo de caja (se duplica el año 3 y se triplica el año 5). El consumo real de IA por reporte se mide en el piloto y los dos Nginx se validan antes de contratar.\n\n### Diapositiva 11 · Arquitectura\nArquitectura actualizada · topología propuesta\nServicios distribuidos en dos zonas\nVer diagrama original\n01 · Teléfono\nLa app guarda tus datos y procesa el video en el teléfono.\n02 · Entrada\nDos entradas: A principal y B de refuerzo, en dos zonas.\n03 · IA\nIA de texto externa y modelo corporal propio.\n04 · Datos\nBase principal con una copia en la otra zona.\nDiseño propuesto por el equipo. El cambio de una zona a otra aún no se ha probado.\nNOTA DEL ORADOR: La lámina recorre el diagrama con zoom cada 6 segundos: vista general, cliente, acceso y backend, IA y persistencia; un clic en una tarjeta de abajo salta a esa parte. El diseño responde a cuatro requisitos: interacción y captura en Android; evaluación y persistencia; continuidad de la práctica sin conexión; y protección de datos, con el video procesado localmente. Arquitectura del equipo del 24/11/2026. Android usa HTTPS con JWT hacia dos Nginx: A principal y B de refuerzo, que atiende si A cae o si hay mucha carga y permite repartir el tráfico; ambos enrutan al backend Ktor en zona A o B. Ktor coordina la IA textual externa, la inferencia corporal y consultas SQL por red privada. El motor (modelo d37) recibe landmarks de aproximadamente 20 fotogramas y devuelve 20 valores de 0 a 8; el servicio activo reportado es Ktor :8094 con ONNX en RTX 3060 Ti. PostgreSQL primario en A replica cambios WAL a standby en B; las escrituras van al primario, salvo promoción controlada. No se especifica sincronía ni failover automático. Dev debe aislarse de producción. La GPU sigue siendo un potencial punto único de falla y la conmutación entre los dos Nginx no está validada. La redundancia es diseño, no alta disponibilidad demostrada.\n\n### Diapositiva 12 · Procesamiento audiovisual\nProcesamiento audiovisual y privacidad\nEl video se procesa en el teléfono ; viajan solo mediciones\n≈10 fps · captura y extracción local\nMediaPipe obtiene puntos de referencia de pose, cara y manos. La propuesta considera aproximadamente 10 fotogramas por segundo.\nHTTPS · transmisión de mediciones\nEl dispositivo envía mediciones comprimidas mediante HTTPS, sin transferir el video completo.\n20 indicadores · inferencia\nEl servidor estima 20 indicadores en ventanas de aproximadamente 2 segundos. Ktor los integra con la respuesta y la rúbrica.\nFlujo local de MediaPipe hacia el servidor: diseño previsto, aún pendiente de validación extremo a extremo Android–ONNX.\nNOTA DEL ORADOR: El video local y la transmisión de landmarks son decisiones del diseño previsto: requieren prueba real de extremo a extremo. Evitar afirmar producción, certificación o exactitud de emociones. Ajustes de diseño: contacto visual y duración se comparan con la línea base propia (nunca entre personas); tocarse la cara o cabecear se muestran solo como dato (Kwok 2015: ≈23 toques por hora es habitual; Martín-Raugh 2023: el auto-toque se percibe más honesto). Tocarse la cara no equivale a nervios ni mirada fija a mentira (DePaulo 2003: efectos cercanos a cero). Kluger y DeNisi 1996: más de un tercio del feedback empeora el desempeño, por eso la retroalimentación es informativa.\n\n### Diapositiva 13 · Privacidad de la cámara\nEstado real del prototipo\nPrivacidad de la cámara en el prototipo\nListo Consentimiento previo\nLa videollamada es opcional y la app explica el uso de la cámara antes de pedir permisos.\nListo El video no sale del teléfono\nLa vista previa se muestra solo en pantalla. No se graba ni se sube video ni audio.\nPendiente Análisis por integrar\nLa app ya tiene el punto de conexión para el modelo de indicadores, que sigue en entrenamiento.\nLa extracción con MediaPipe y la inferencia del procesamiento audiovisual aún no están activas en la app.\nNOTA DEL ORADOR: Estado real de la modalidad audiovisual: el prototipo muestra la cámara con CameraX, pide consentimiento y permite detenerla. No se graba ni se envía. La extracción de landmarks y la inferencia están pendientes: el modelo lo entrena otro integrante y la app tiene preparado el componente donde se conectará. No inferir emociones ni aptitud. Cuando se active, el análisis debe reportar conductas observables con confianza y calidad de captura, sin inferir emociones.\n\n### Diapositiva 14 · Resultados preliminares\nResultados preliminares del modelo\nd37: selección sustentada en pruebas\nAcierto macro\n86,24 %\nen el conjunto de prueba\nAcierto macro sobre un mismo test\nd37 · vigente 86,24\nd35_n4 86,11\ne14 · inicial 81,79\n4\nredes MLP en conjunto (semillas)\n343 → 20\ncaracterísticas → indicadores\n2 s\npor ventana de video\nModelo activo: divlara-d37-mlp, integrado el 25-11-2026. 19 de sus 20 salidas vienen de d35_n4.\nNOTA DEL ORADOR: Cifras del informe (Tabla 31, al 25-11-2026): el modelo vigente divlara-d37-mlp es un ensamble de 4 MLP entrenados con distintas semillas (343 rasgos, 20 salidas, ventanas de 2 s). Acierto macro en prueba: d37 86,24 %, d35_n4 86,11 % y versión inicial e14 81,79 % (+4,45 puntos). De las 20 salidas, 19 vienen de d35_n4; el cruce de brazos se reentrenó en d37. Son pruebas exploratorias (86 muestras de validación y 117 de prueba), no una validación profesional de competencias. p=0,433 por participante: no decir estadísticamente mejor. Las 29 personas de comparación no deben confundirse con 25 del dataset antiguo. d36 no se activó aunque ganó validación y perdió test. Deshabilitar eventos defectuosos.\n\n### Diapositiva 15 · Plan de validación\nPlan de validación técnica\nLo que falta por demostrar\n01\nIntegración y dispositivo\nVerificar el recorrido completo Android–Ktor–PostgreSQL y medir velocidad de captura, batería y temperatura en teléfonos reales.\n02\nModelo y capacidad\nVerificar paridad de características Android–ONNX, latencia, memoria GPU y versión real del modelo servido.\n03\nSincronización\nEjecutar 50 operaciones con tres cortes de red. Probar conmutación de zona, consistencia y restauración.\nMetas del piloto\n≤ 0 s\nPercentil 95 de respuesta textual\n≥ 0 %\nDisponibilidad en 40 h de prueba\n0 %\nSincronización sin pérdidas\nMetas de aceptación propuestas; las 1.430 pruebas automatizadas (99,2 % aprobadas) no reemplazan las pruebas en teléfonos reales ni una revisión de seguridad completa.\nNOTA DEL ORADOR: Integrar validación nueva de ONNX. Las 1.430 pruebas automatizadas (99,2 % aprobadas) no reemplazan las pruebas en teléfonos reales ni una revisión de seguridad completa. Validar todo el flujo Android-Ktor-PostgreSQL, recuperación, inferencia y sincronización. Probar caída de zona A, enrutamiento a Ktor B, promoción PostgreSQL, consistencia y restauración independiente; medir RPO y RTO (cuánto dato puede perderse y cuánto tarda la recuperación).\n\n### Diapositiva 16 · Normas y gobierno\nCalidad y seguridad\nReferentes ISO y gobierno del proyecto\nISO/IEC 27001 · 27002 27001\nSeguridad de la información\nProteger la confidencialidad, integridad y disponibilidad de los datos.\nDónde lo aplicamos\n1 HTTPS en tránsito 2 Accesos de mínimo privilegio 3 El video no sale del teléfono 4 Servidor de IA en red privada\nISO/IEC 25010 25010\nCalidad del software\nEvaluar el producto con características medibles, no por impresión.\nDónde lo aplicamos\n1 Pruebas de rendimiento y latencia 2 Usabilidad con usuarios reales 3 Fiabilidad al perder conexión 4 Plan de validación definido\nISO/IEC 20000-1 20000-1\nGestión del servicio\nOperar la app como un servicio con niveles, incidentes y mejora continua.\nDónde lo aplicamos\n1 Niveles de servicio acordados 2 Registro y atención de incidentes 3 Capacidad: Nginx B de refuerzo 4 Control de proveedores de IA\nISO 31000 31000\nGestión del riesgo\nIdentificar, valorar y tratar riesgos con responsable y evidencia.\nDónde lo aplicamos\n1 Matriz de riesgos y controles 2 Un responsable por riesgo 3 Seguimiento con evidencia 4 Riesgos de IA y privacidad\nISO 22301 22301\nContinuidad del servicio\nSeguir operando, o recuperarse rápido, ante una interrupción.\nDónde lo aplicamos\n1 Dos Nginx: A principal, B refuerzo 2 Base de datos con réplica 3 Práctica sin conexión 4 Medir RPO y RTO en pruebas de recuperación\nLey de IA de la UE · Art. 5.1.f Límite al análisis de emociones. La Ley de IA de la UE (Reglamento (UE) 2024/1689, art. 5, apdo. 1, letra f) prohíbe inferir emociones en el trabajo y en centros educativos, salvo razones médicas o de seguridad. Entrevistas IA se limita a conductas observables, con consentimiento previo.\nMarcos de referencia propuestos. No se afirma certificación ISO, auditoría externa ni cumplimiento legal certificado; la Ley de IA de la UE se usa como referente de diseño.\nNOTA DEL ORADOR: Vincular normas con controles verificables. No usar “cumplimos ISO” sin auditoría, sistema formal y evidencia. Marco legal de referencia: la Ley de IA de la Unión Europea, cuyo nombre oficial es Reglamento (UE) 2024/1689 (13 de junio de 2024). Su artículo 5, apartado 1, letra f, prohíbe usar IA para inferir emociones de una persona en el trabajo y en centros educativos, salvo razones médicas o de seguridad; esa prohibición se aplica desde el 2 de febrero de 2025. No es norma chilena; se usa como referente y se cumple evitando toda inferencia de estados mentales.\n\n### Diapositiva 17 · RPO y RTO\nContinuidad · recuperación\nSi algo falla: cuánto dato perdemos y cuánto tardamos\nRPO · pérdida máxima tolerable\nObjetivo inicial propuesto para los datos del piloto. Depende de la réplica WAL y de los respaldos.\nRTO · recuperación máxima\nObjetivo inicial propuesto para restaurar un piloto no crítico. Depende del procedimiento de recuperación .\nCómo se validará\nSimulacro: caída de la zona A, conmutación y restauración; medir la pérdida y el tiempo reales .\nNOTA DEL ORADOR: RPO y RTO. RPO es cuánto dato podría perderse: qué tan atrás queda la última copia o réplica cuando ocurre la falla. RTO es cuánto tarda el servicio en volver a operar. En el diseño de dos zonas, el RPO depende de la réplica de PostgreSQL por WAL y de los respaldos diarios; el RTO, de la conmutación entre las zonas A y B y del Nginx de refuerzo. Objetivos iniciales propuestos para el piloto: RPO de hasta 24 horas y RTO de hasta 8 horas, sujetos a aprobación y prueba; no son resultados. Se validarán probando la caída de la zona A, el enrutamiento a B, la promoción de PostgreSQL y la restauración independiente.\n\n### Diapositiva 18 · Riesgos y controles\nRiesgos\nRiesgos prioritarios y tratamiento propuesto\nP0 · acceso no autorizado\nEndpoints de pruebas\nCerrado (D39): /pruebas y /pruebas/video quedan apagados por defecto y el servidor del piloto no arranca si se activan.\nP1 · modelo y sesgo\nEventos inestables\nCruce de brazos, torso y mesa fallan y su respaldo en la literatura aún no está verificado. Deshabilitar alertas, no presentarlas como validadas y ampliar datos.\nP1 · operación\nDisponibilidad\nLa GPU puede ser punto único de falla; conmutación entre los dos Nginx, réplica y failover no validados. Monitorear, aislar Dev y probar recuperación.\nEstados basados en el reporte del equipo del 23/11/2026 y en la decisión D39 del 24/11/2026; los riesgos P1 requieren comprobación técnica antes de afirmar cierre.\nNOTA DEL ORADOR: El P0 de /pruebas ya está cerrado (D39, 24-11-2026): las rutas quedan apagadas por defecto y el servidor del piloto no arranca si se activan. En los demás riesgos, presentar mitigaciones y responsables sin sugerir que ya fueron corregidos. Réplica no equivale a respaldo ni garantiza disponibilidad. Verificar los dos Nginx, GPU, acceso privado, replicación y procedimiento de conmutación. Cruce de brazos, torso rígido, brazos en mesa y mirada desalineada citaban Pang y Li (2022), cuyo DOI no existe: quedan sin respaldo verificado y no deben mostrarse como refutados ni como validados.\n\n### Diapositiva 19 · Recorrido de una sesión\nRecorrido\nRecorrido de una sesión de práctica\n1\nPreparación\nCargo meta, nivel y modalidades de práctica disponibles.\n2\nPráctica técnica\nRondas cortas de preguntas; también hay práctica sin conexión con preguntas guardadas.\n3\nRespuesta\nPregunta de alternativas o de desarrollo; puedes escucharla y dictar la respuesta.\n4\nRetroalimentación\nPuntaje, respuesta esperada y detalle por pregunta.\nCapturas del prototipo (14-12-2026) con datos de prueba ficticios.\nNOTA DEL ORADOR: Usa → para recorrer los 4 pasos con las capturas del prototipo (14-12-2026, datos de prueba ficticios). 1) Preparación: inicio con el cargo meta, el nivel y las modalidades de práctica. 2) Práctica técnica: rondas cortas de preguntas; también hay práctica sin conexión con las preguntas guardadas en el teléfono. 3) Respuesta: preguntas de alternativas o de desarrollo, con lectura en voz alta y dictado; en las abiertas se sugiere STAR (situación, tarea, acción, resultado). 4) Retroalimentación: puntaje, respuesta esperada y detalle por pregunta, asociados a la rúbrica. En el plan gratuito, las respuestas abiertas se evalúan con un comparador de textos sin IA; en el premium, con un proveedor de IA textual compatible con OpenAI, junto con la rúbrica. Los puntajes bajos de las capturas se deben a respuestas de prueba, no a usuarios reales.\n\n### Diapositiva 20 · Test de nivelación\nTest de nivelación\nTest de nivelación: tu nivel frente al cargo\n1\nEmpezar\nCompara lo que declaraste (Semi Senior) con lo que pide el cargo.\n2\nPregunta\nPreguntas abiertas de nivel junior a senior, sin ayuda, por texto o dictado.\n3\nRespuesta\nEscribes o dictas la respuesta, hasta 4.000 caracteres.\n4\nResultado\nNivel sugerido, habilidades por reforzar con prioridad y detalle por pregunta.\nCapturas del prototipo (14-12-2026) con respuestas de prueba: por eso el puntaje es 0 / 9.\nNOTA DEL ORADOR: Test de nivelación. Compara el nivel declarado (Semi Senior) con lo que pide el cargo de Técnico de Soporte TI: 9 preguntas de nivel junior a senior, respondidas sin ayuda y con evaluación automática. Al final entrega un nivel sugerido, las habilidades por reforzar con su prioridad (alta o media) y el detalle por pregunta. En las capturas las respuestas son de prueba, por eso el puntaje es 0 de 9 y el nivel sugerido es Junior: no es un resultado de usuarios reales.\n\n### Diapositiva 21 · Entrevista simulada\nEntrevista simulada\nEntrevista simulada: texto o videollamada , con historial\n1\nModalidades\nTexto o videollamada, con escucha y dictado. La demostración del modelo es parte de Premium.\n2\nSimulación en curso\nLa simulación iniciada aparece en «Tus simulaciones» como sin terminar.\n3\nHistorial\nSin terminar o canceladas, cada una con fecha y nivel; al tocarla se abre su reporte.\nCapturas del prototipo (14-12-2026) con datos de prueba ficticios.\nNOTA DEL ORADOR: Entrevista simulada. Se elige responder por texto (escrito o dictado) o en videollamada; la demostración del modelo forma parte del plan Premium y se puede canjear un código de prueba. «Tus simulaciones» lista cada simulación con fecha y nivel, incluidas las que quedaron sin terminar o canceladas, y al tocar una se abre su reporte. Capturas del 14-12-2026 con datos de prueba. El consentimiento de la videollamada se muestra en la lámina de privacidad.\n\n### Diapositiva 22 · Práctica sin conexión\nRequisito 03 en el prototipo\nContinuidad de la práctica sin conexión\nSin red\n1\nSin red\nPracticas con preguntas generales guardadas en el teléfono, y la app avisa que no hay conexión.\n2\nPendiente de envío\nTus respuestas quedan guardadas en el teléfono y se envían solas al volver la red.\n3\nRevisión sin IA\nIgual revisa tus respuestas con las correctas guardadas. El feedback personalizado con IA es premium.\nPrueba manual en emulador cortando la red. La meta de 50 operaciones se mide en el plan de validación.\nNOTA DEL ORADOR: Requisito 03 en el prototipo. Sin red: práctica con preguntas generales del banco, guardadas en el teléfono junto con sus respuestas correctas y su pauta. La app revisa en el teléfono, sin IA (la misma corrección del plan gratuito): marca las respuestas correctas, calcula el puntaje y entrega un feedback general, como qué conceptos repasar. Las respuestas quedan en la base local (SQLDelight) como pendientes y, al volver la conexión, se envían al servicio, que las vuelve a corregir: la nota del historial es la del servidor. Las preguntas y el feedback personalizados con IA son del plan premium y necesitan conexión. Sin conexión no significa que nunca se use internet: la práctica no se detiene sin señal y nada se pierde. Esta demostración no reemplaza la prueba de 50 operaciones con tres interrupciones del plan de validación.\n\n### Diapositiva 23 · Conclusión\nConclusión\nEntrevistas IA es viable si se valida con usuarios\n1 · Problema y mercado\nHay una necesidad real\nPracticar con criterios y retroalimentación sigue siendo poco accesible. Hay demanda en personas que buscan trabajo, y pocas alternativas en español.\n2 · Solución\nPrivada y por capas\nAndroid, Ktor y un servicio de inferencia. El video se procesa en el teléfono: solo viajan mediciones de conductas observables.\n3 · Negocio\nRentable, pero sensible\nCon las licencias institucionales el proyecto recupera la inversión. Con cerca de 15% menos usuarios deja de hacerlo.\nVAN a 5 años\n$ 0 M\nTIR\n0 %\nRecuperación\n0 años\nInversión inicial\n$ 0 M\nSebastián Lara · Nicolás Vicencio · Víctor Molina Ingeniería en Informática, INACAP\nNOTA DEL ORADOR: Cierre. Tres ideas: hay una necesidad real de practicar entrevistas con retroalimentación; la solución es privada y por capas, con el video procesado en el teléfono y solo conductas observables; y el negocio es rentable con licencias institucionales (VAN $9,6 M, TIR 21,4%, recuperación 3,9 años) pero sensible a la adopción: cerca de 15% menos usuarios elimina la ganancia. Lo que sigue es medir en el piloto interés institucional, conversión premium y costo de IA, y validar de punta a punta el modelo corporal y los dos Nginx. Cerrar agradeciendo y abriendo preguntas.\n\n### Diapositiva 24 · Fin\nProyecto de Título · Ingeniería en Informática · INACAP\nMuchas gracias\nEntrevistas IA · práctica de entrevistas laborales con retroalimentación\nQuedamos atentos a sus preguntas\nSebastián Lara Nicolás Vicencio Víctor Molina\nDocente guía: Pedro Ulloa\nNOTA DEL ORADOR: Fin de la presentación. Agradecer al docente y al público, y dar paso a las preguntas.\n\nRESPUESTAS YA PREPARADAS POR EL EQUIPO\nP: ¿De qué se trata el proyecto?\nR: Entrevistas IA es una app Android para practicar entrevistas de trabajo. Tú respondes escribiendo o hablando, y la app te revisa con una pauta basada en el método STAR. Además, puede observar tu lenguaje corporal con la cámara, sin adivinar emociones, y te muestra cómo vas avanzando. Es un prototipo que hicimos en veinte semanas, y hoy mostramos su factibilidad técnica y financiera.\nP: ¿Qué problema resuelve?\nR: Practicar una entrevista es fácil; lo difícil es saber qué mejorar. Quien practica solo no recibe retroalimentación con criterios, ni de lo que dice ni de cómo lo comunica. Nuestra app entrega esa retroalimentación con una pauta clara.\nP: ¿Validaron con usuarios que el problema existe?\nR: Todavía no con un estudio formal: es la necesidad que planteamos para el proyecto. Las cifras de la presentación muestran el contexto y el tamaño de la oportunidad, no una demanda medida. La encuesta y las entrevistas a usuarios se aplican en el piloto, junto con la conversión a premium y el interés de las instituciones.\nP: ¿Qué es el método STAR?\nR: STAR son las cuatro partes de una buena respuesta: situación, tarea, acción y resultado. Es lo que espera escuchar quien entrevista. La app revisa tu respuesta con una pauta basada en STAR y te dice qué parte te faltó, por ejemplo, contar cómo terminó.\nP: ¿Qué es lo innovador del proyecto?\nR: Lo innovador es que la app no solo te deja practicar: te dice qué mejorar, con una pauta basada en STAR. Y junta cuatro características que no encontramos juntas en otras herramientas. Preguntas por cargo, práctica sin conexión, lenguaje corporal sin adivinar emociones, y un contexto pensado para Chile y Latinoamérica.\nP: ¿Cuáles son las 4 C?\nR: Cargo: más de setecientas preguntas para veintiocho cargos. Conexión: puedes practicar sin internet. Cuerpo: retroalimentación del lenguaje corporal, sin adivinar emociones. Y contexto: está pensada para Chile y Latinoamérica.\nP: ¿Para quién es la app?\nR: Partimos por estudiantes y egresados, pero le sirve a cualquier persona que prepare entrevistas en español con un teléfono Android. Ese es el segmento B2C. Y como proyección, el segmento B2B: instituciones y centros de empleabilidad que acompañan a muchas personas con pocos recursos.\nP: ¿De dónde salen las cifras de mercado?\nR: Son cifras de contexto. El Foro Económico Mundial estima que el 39 por ciento de las habilidades cambiará hacia 2030, y LinkedIn reporta que el 73 por ciento de los profesionales de talento cree que la IA cambiará cómo se contrata. INACAP informa más de cien mil estudiantes activos y cerca de quinientos mil egresados, que es la referencia de un solo cliente institucional. No es demanda medida: eso se mide en el piloto.\nP: ¿No existe ya algo así?\nR: Sí, hay referentes, como Google Interview Warmup, Huru, Yoodli, Final Round AI, Pramp o interviewing.io. Según su información oficial, a cada uno le falta algo: adaptación local, modo sin conexión, preguntas por cargo, o no depender de otra persona. No decimos que seamos mejores; decimos que nadie más junta las cuatro características, y eso lo vamos a contrastar con usuarios.\nP: ¿En qué se diferencia de practicar con ChatGPT?\nR: Está pensada específicamente para entrevistas. Evalúa con una pauta fija y criterios conocidos, y guarda tu historial para que veas tu progreso. Suma indicadores de lenguaje corporal cuidando tu privacidad, y te deja practicar sin conexión. Con un chat general no tienes esa pauta ni ese seguimiento.\nP: ¿Qué hace la app?\nR: Te escucha, te observa y te muestra cómo vas. Eliges tu cargo y tu nivel, practicas con rondas cortas de preguntas y respondes escribiendo o hablando. Al final ves tu puntaje, la respuesta esperada y el detalle por pregunta. También tiene un test de nivelación, entrevistas simuladas con historial y práctica sin conexión.\nP: ¿Cómo funciona el test de nivelación?\nR: Compara el nivel que tú declaras con lo que pide el cargo. Respondes preguntas de nivel junior a senior, sin ayuda, por texto o dictado. Al final te sugiere un nivel y te dice qué habilidades reforzar primero, con su prioridad.\nP: ¿Cómo funciona la entrevista simulada?\nR: Es lo más parecido a una entrevista real. Puedes responder por texto, escrito o dictado, o por videollamada. Cada simulación queda en tu historial con su fecha y su nivel, y al tocarla se abre su reporte. La demostración del análisis corporal es parte del plan premium.\nP: ¿Cómo evalúa las respuestas?\nR: Depende del plan. En el gratuito, las respuestas abiertas se comparan con la respuesta esperada usando un comparador de textos, sin IA. En el premium, se evalúan con un proveedor externo de IA de texto, siempre junto con la rúbrica. Y las preguntas de alternativas se corrigen directo con la respuesta correcta.\nP: ¿Qué inteligencia artificial usan?\nR: Usamos dos tipos de IA. Para el texto, un proveedor externo, conectado con una interfaz compatible con OpenAI, para poder cambiarlo si es necesario, y con un tope de gasto configurable. Y para el lenguaje corporal, un modelo propio que entrenamos nosotros y que corre en nuestro servidor.\nP: ¿De dónde salen las preguntas?\nR: Tenemos un banco aprobado de setecientas cuarenta y ocho preguntas para veintiocho cargos. Hay preguntas de alternativas y de desarrollo, técnicas y conductuales. Y consideramos en el presupuesto una revisión del contenido por especialistas.\nP: ¿Por qué solo Android?\nR: Por el alcance de veinte semanas preferimos un solo sistema. Elegimos Android nativo por la integración con la cámara, los permisos y el procesamiento en el teléfono. Funciona desde Android 7.0 con cámara frontal, y el dictado por voz pide Android 12 o superior. iOS queda para una etapa posterior.\nP: ¿Qué pasa si no hay internet?\nR: Puedes seguir practicando con preguntas generales que quedan guardadas en el teléfono. Sin señal, la app igual te revisa con las respuestas correctas guardadas y te da un feedback general, sin IA. Tus respuestas quedan pendientes y se envían solas cuando vuelve la red. La retroalimentación personalizada con IA es del plan premium y necesita conexión.\nP: ¿Cómo se sincronizan las respuestas al volver la conexión?\nR: Las respuestas quedan en una base local del teléfono, con SQLDelight, marcadas como pendientes. Cuando vuelve la conexión, se envían al servidor, que las vuelve a corregir, y la nota que queda en el historial es la del servidor. Nuestra meta es cero pérdidas, y la vamos a probar con cincuenta operaciones y tres cortes de red.\nP: ¿Cómo funciona el análisis del lenguaje corporal?\nR: El video se procesa en el teléfono. Con MediaPipe se obtienen puntos de referencia de la pose, la cara y las manos, a unos diez fotogramas por segundo. Al servidor solo viajan esas mediciones, nunca el video. Ahí el modelo estima veinte indicadores, en ventanas de unos dos segundos.\nP: ¿La app detecta nervios, emociones o si alguien miente?\nR: No. Solo describe conductas observables, como el contacto visual o la duración, comparadas con tu propia línea base, nunca con otras personas. Usamos como referente la Ley de IA de la Unión Europea, que en su artículo cinco prohíbe inferir emociones en el trabajo y en la educación. Además, la investigación muestra que las señales no verbales casi no sirven para detectar mentiras.\nP: Si el video se procesa en el teléfono, ¿por qué el análisis necesita internet?\nR: Porque el teléfono solo extrae los puntos de referencia del cuerpo y la cara. Los veinte indicadores los calcula nuestro modelo en el servidor, con GPU. Lo único que viaja son esas mediciones, nunca el video.\nP: ¿Qué indicadores mide?\nR: Son conductas observables, como el contacto visual, la postura, tocarse la cara o cabecear. El contacto visual y la duración se comparan con tu propia línea base. Algunos, como el cruce de brazos o los brazos en la mesa, todavía son inestables, así que no los mostramos como validados.\nP: ¿Qué tan bueno es el modelo?\nR: El modelo vigente se llama d37 y es un conjunto de cuatro redes neuronales. Toma 343 características y entrega 20 indicadores, en ventanas de dos segundos. En el conjunto de prueba tuvo un acierto macro de 86,24 por ciento, frente a 81,79 de la versión inicial. Son pruebas exploratorias, no una validación profesional.\nP: ¿El modelo es estadísticamente mejor que la versión inicial?\nR: No lo afirmamos. La comparación por participante dio un p de 0,433, así que no podemos decir que sea estadísticamente mejor. Lo elegimos porque tuvo mejor resultado sobre el mismo conjunto de prueba, y sigue en validación. Por ejemplo, el d36 ganó en validación pero perdió en la prueba, y por eso no lo activamos.\nP: ¿Con qué datos entrenaron el modelo?\nR: Son pruebas exploratorias: 86 muestras de validación y 117 de prueba. La comparación por participante usó 29 personas. Todavía falta ampliar los datos, y eso es parte de lo que viene.\nP: ¿El análisis de la cámara ya funciona en la app?\nR: Hoy la app muestra la cámara, pide tu consentimiento antes y te deja detenerla. No se graba ni se sube video ni audio. La extracción con MediaPipe y la conexión con el modelo todavía están por integrar: la app ya tiene preparado el punto donde se conecta.\nP: ¿Cómo protegen la privacidad de los usuarios?\nR: Pedimos consentimiento antes de usar la cámara, y la videollamada es opcional. El video nunca sale del teléfono; solo viajan mediciones. Todo va por HTTPS, con accesos de mínimo privilegio, y el servidor de IA está en una red privada.\nP: ¿Cuál es el modelo de negocio?\nR: Tenemos tres planes. El gratuito, con banco de preguntas, nivelación, historial y feedback automático, y un cupo limitado de reportes con IA. El premium, a 3.990 pesos al mes, con más reportes de IA y videoentrevista con análisis corporal. Y el institucional, a 12.000 pesos por usuario al año, con licencias y un panel de seguimiento.\nP: ¿El proyecto es rentable?\nR: En el escenario base, sí. A cinco años, con una tasa del 12 por ciento, el VAN es de 9,6 millones de pesos y la TIR es de 21,4 por ciento. La inversión se recupera en 3,9 años, o 4,4 si se descuenta. Pero es sensible: depende de que se concreten las licencias institucionales.\nP: ¿Qué es el VAN y qué es la TIR?\nR: El VAN es el valor de hoy de todo lo que genera el proyecto en cinco años, descontado al 12 por ciento, menos la inversión. Si es positivo, el proyecto crea valor. La TIR es la tasa con la que el VAN queda en cero: como la nuestra es 21,4 por ciento, supera el 12 por ciento que le exigimos.\nP: ¿Por qué usaron una tasa del 12 por ciento?\nR: La tasa de descuento del 12 por ciento y el impuesto del 25 por ciento son supuestos del equipo para un emprendimiento de esta etapa. El impuesto se calcula con arrastre de pérdidas. Y justamente por ser supuestos, sensibilizamos el resultado con menos usuarios.\nP: ¿Qué pasa si llegan menos usuarios?\nR: Es la parte más sensible. Con 20 por ciento menos usuarios, el VAN baja a menos 2,8 millones, y con 30 por ciento menos, a menos 9 millones. Con cerca de un 15 por ciento menos de usuarios, el VAN llega a cero. Por eso el piloto mide la conversión a premium y el interés de las instituciones antes de invertir más.\nP: ¿Y si no llegan instituciones?\nR: Sin licencias institucionales, el VAN sería de menos 46,4 millones. Nuestro plan B es subir la conversión a premium de 4 a 6,6 por ciento: unos 2.000 suscriptores el año cinco en vez de 1.200. Con eso, el VAN llega a cero sin vender ninguna licencia. Otra vía sería subir el premium a unos 6.590 pesos al mes.\nP: ¿De dónde salen los usuarios del primer año?\nR: El caso base parte con 3.000 usuarios activos y una conversión a premium del 3 por ciento: 90 suscriptores el año uno. Y llega a 1.200 suscriptores premium el año cinco. Son supuestos del escenario base, no datos validados: por eso sensibilizamos y el piloto mide la demanda real.\nP: ¿Cuánto cuesta el proyecto?\nR: La inversión inicial es de 17,8 millones de pesos. Casi el 81 por ciento es el trabajo del equipo: tres personas, veinte horas semanales, durante veinte semanas, a 12.000 pesos la hora. Son 1.200 horas, que suman 14,4 millones. El resto es revisión de contenido, adquisiciones del piloto y un 10 por ciento de contingencia.\nP: ¿Por qué valorizan horas que el equipo no cobra?\nR: Para reflejar el costo real de construir el prototipo. Si hubiera que contratar a un equipo para hacerlo, ese sería el costo. Por eso es una valorización, no un desembolso.\nP: ¿Cuánto cuesta operar la app?\nR: Las adquisiciones del piloto suman 1.192.000 pesos: la nube, el modelo corporal y la logística del piloto. En producción contratamos servidores en dos zonas, unos 105,8 dólares al mes, o 1.269.600 pesos al año, que ya está incluido en el flujo. Ese costo se duplica el año tres y se triplica el año cinco, a medida que crecen los usuarios.\nP: ¿Cuánto cuesta cada reporte con IA?\nR: Con el presupuesto de IA del año cinco, el techo teórico es de unos 2,40 pesos por reporte en premium. Los cupos propuestos son 3 reportes semanales en el gratuito y 20 en el premium, y están por aprobar. El consumo real se mide en el piloto, antes de contratar.\nP: ¿Consideraron la comisión de Google Play?\nR: Los precios son netos de IVA, y Google Play cobra un 15 por ciento de comisión. Además, la inversión inicial incluye el registro de desarrollador en Google Play, de 25 dólares.\nP: ¿Cómo es la arquitectura?\nR: Son cuatro capas: el teléfono, la entrada, la IA y los datos. La app Android se conecta por HTTPS, con autenticación JWT, a dos Nginx: A principal y B de refuerzo. Detrás está el backend en Ktor, que coordina la IA de texto externa, el modelo corporal y la base PostgreSQL. La base tiene una réplica en la otra zona.\nP: ¿Tienen alta disponibilidad?\nR: No la afirmamos. Tenemos redundancia en el diseño: dos Nginx y una réplica de la base de datos en otra zona. Pero la GPU sigue siendo un posible punto único de falla, y la conmutación entre zonas todavía no se ha probado. La meta del piloto es al menos 95 por ciento de disponibilidad en 40 horas de prueba.\nP: ¿Qué pasa si se cae la GPU o la IA?\nR: La app tiene modos degradados. Si falla la IA, puede dar un feedback genérico, seguir con la práctica sin conexión o hacer la entrevista sin indicadores corporales. La GPU está identificada como riesgo, y por eso proponemos monitorearla y probar la recuperación.\nP: ¿Qué son el RPO y el RTO?\nR: El RPO es cuántos datos podríamos perder si algo falla, y el RTO es cuánto tardamos en volver a operar. Nuestros objetivos iniciales para el piloto son un RPO de hasta 24 horas y un RTO de hasta 8 horas. Son objetivos propuestos, no resultados: los vamos a medir con un simulacro de caída de la zona A.\nP: ¿Qué es la replicación WAL?\nR: PostgreSQL anota cada cambio en un registro, el WAL, y se lo envía a la réplica para mantenerla al día. Las escrituras van al servidor principal. Y una réplica no reemplaza a un respaldo: por eso también hay respaldos diarios.\nP: ¿Cuáles son los principales riesgos?\nR: El riesgo más grave eran las rutas de prueba sin autenticación, y ya está cerrado: quedan apagadas por defecto y el servidor del piloto no arranca si se activan. Los otros riesgos prioritarios son los eventos inestables del modelo y la disponibilidad. Para cada uno tenemos un tratamiento propuesto y un responsable.\nP: ¿Cumplen con las normas ISO?\nR: Usamos las normas ISO como marco de referencia; no estamos certificados. La 27001 y 27002 para seguridad de la información, la 25010 para calidad del software, la 20000-1 para gestión del servicio, la 31000 para riesgos y la 22301 para continuidad. Cada una la aterrizamos en controles concretos, como HTTPS, accesos de mínimo privilegio o la medición de RPO y RTO.\nP: ¿Cómo probaron el sistema?\nR: Tenemos 1.430 pruebas automatizadas, con un 99,2 por ciento aprobadas. Pero eso no reemplaza las pruebas en teléfonos reales ni una revisión de seguridad completa. Por eso el plan de validación incluye el recorrido completo en teléfonos, la paridad del modelo y cincuenta operaciones con tres cortes de red.\nP: ¿Cuáles son las metas del piloto?\nR: Que el 95 por ciento de las respuestas de texto llegue en cinco segundos o menos. Al menos 95 por ciento de disponibilidad en 40 horas de prueba. Y cien por ciento de sincronización sin pérdidas. En el negocio, medimos el interés institucional, la conversión a premium y el costo real de IA por reporte.\nP: ¿Qué metodología usaron?\nR: Usamos Scrum adaptado, con diez sprints de dos semanas: veinte semanas en total. Somos tres integrantes, con unas veinte horas semanales cada uno. Lo elegimos porque había cosas inciertas que solo se resolvían probando en ciclos cortos, como la calidad del feedback, el modelo de visión, los permisos de cámara y el modo sin conexión.\nP: ¿Qué les falta por hacer?\nR: Lo tenemos claro. Falta integrar el análisis corporal de punta a punta en la app, probar en teléfonos reales y validar la conmutación entre zonas. Y falta medir con usuarios la conversión a premium y el interés de las instituciones. Por eso decimos que es viable, si se valida con usuarios.\nP: ¿Cuál es el siguiente paso?\nR: El siguiente paso es el piloto, de dos meses y sin cobro a usuarios. Ahí medimos el interés institucional, la conversión a premium y el costo real de IA por reporte. Y validamos de punta a punta el modelo corporal y los dos Nginx.\nP: ¿Por qué deberíamos creer que el proyecto es viable?\nR: Porque las tres partes se sostienen. Hay una necesidad real, la solución ya tiene un prototipo que funciona y cuida la privacidad, y el negocio es rentable con licencias institucionales. Pero somos honestos: es sensible a la adopción, y por eso el piloto es clave.\nP: ¿El modelo puede tener sesgos?\nR: Es un riesgo que tomamos en serio. Por eso la app no juzga a la persona ni adivina emociones: solo describe conductas observables. El contacto visual y la duración se comparan con tu propia línea base, no con otras personas. Y como los datos todavía son pocos, el modelo sigue en validación y no lo presentamos como definitivo.\nP: ¿Cómo van a conseguir usuarios?\nR: Por dos caminos. Las personas llegan por el plan gratuito, y las que quieren más retroalimentación pasan al premium. Y las instituciones, como centros de empleabilidad, compran licencias para acompañar a muchos estudiantes y egresados a la vez. Cuál de los dos funciona mejor lo medimos en el piloto, antes de invertir más."</script>
+<script>
+{
+const BANCO = JSON.parse(document.getElementById("banco").textContent);
+const KB = JSON.parse(document.getElementById("kb").textContent);
+const $ = (id) => document.getElementById(id);
+// Dentro de claude.ai existe window.claude; se espera hasta 3 s por si llega después del primer script.
+const enClaude = () => !!(window.claude && typeof window.claude.use === "function");
+const esperarClaude = new Promise((ok) => {
+  if (enClaude()) { ok(true); return; }
+  let n = 0;
+  const t = setInterval(() => { if (enClaude() || ++n >= 30) { clearInterval(t); ok(enClaude()); } }, 100);
+});
+const usar = (n) => esperarClaude.then((si) => (si ? window.claude.use(n).catch(() => null) : null));
+
+/* ---------- Búsqueda en el banco ---------- */
+function crearBuscador(BANCO) {
+  const STOP = new Set(("a al algo alguna alguno como con cual cuales cuando de del el ella ellos en entonces es esa ese eso esta estan este esto fue ha han hay la las le les lo los mas me mi muy nos o para pero por porque que se si sin sobre su sus te tu tus un una uno unos y ya usted ustedes " +
+    "nuestro nuestra nuestros nosotros donde quien quienes podria podrian puede pueden explique explicar expliquen explica diga digan cuentenos cuenteme cuentame ser son hacer hace hicieron " +
+    "pasa pasaria ocurre ocurriria sucede sucederia usan usaron utilizan utilizaron uso utiliza tienen tiene tenian eligieron eligen escogieron decidieron " +
+    "bueno ok oye eh este mmm buenas tardes dias hola gracias pregunta consulta quisiera queria saber podrian ustedes aca ahi alli entonces respecto tema cuanto cuantos cuanta cuantas dos tres").split(" "));
+  const CANON = {
+    aplicacion: "app", aplicaciones: "app", apps: "app", celular: "telefono", celulares: "telefono", movil: "telefono", moviles: "telefono", telefonos: "telefono", smartphone: "telefono",
+    internet: "conexion", senal: "conexion", offline: "conexion", wifi: "conexion", conectividad: "conexion",
+    cuesta: "costo", cuestan: "costo", costos: "costo", costaria: "costo", vale: "costo", valen: "costo", precio: "costo", precios: "costo", cobran: "costo", cobra: "costo",
+    emocion: "emociones", sentimientos: "emociones", animo: "emociones", modelos: "modelo", indicador: "indicadores",
+    usuario: "usuarios", estudiante: "usuarios", estudiantes: "usuarios", clientes: "usuarios", cliente: "usuarios",
+    institucion: "instituciones", universidades: "instituciones", empresas: "instituciones", licencia: "licencias",
+    iphone: "ios", ayfon: "ios", aifon: "ios", apple: "ios", gratis: "gratuito", pagado: "premium", pago: "premium",
+    servidores: "servidor", camaras: "camara", videos: "video", pruebas: "prueba", test: "prueba", tests: "prueba", riesgo: "riesgos",
+  };
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  // Fonética simple del español: tolera errores de dictado o tipeo (privasidad, emosiones, premiun).
+  const fon = (w) => w.replace(/ch/g, "x").replace(/h/g, "").replace(/qu/g, "k").replace(/c([aou]|$|[^aeiou])/g, "k$1").replace(/c([ei])/g, "s$1")
+    .replace(/z/g, "s").replace(/v/g, "b").replace(/ll/g, "y").replace(/g([ei])/g, "j$1").replace(/gu([ei])/g, "g$1").replace(/(.)\1/g, "$1").replace(/m$/, "n");
+  const tokens = (s) => norm(s).replace(/\binteligencia artificial\b/g, "ia").split(" ").filter((w) => w && !STOP.has(w)).map((w) => fon(CANON[w] || w));
+  const sumar = (m, k, x) => m.set(k, (m.get(k) || 0) + x);
+  function rasgos(s, peso, m = new Map()) {
+    for (const w of tokens(s)) {
+      sumar(m, w, peso);
+      const p = ` ${w} `;
+      for (let i = 0; i + 4 <= p.length; i++) sumar(m, "#" + p.slice(i, i + 4), peso * 0.3);
+    }
+    return m;
+  }
+  const unidades = [];
+  const frases = BANCO.map((b) => [b.q, ...b.alt].map((t) => { const m = rasgos(t, 1); unidades.push(m); return m; }));
+  const docs = BANCO.map((b) => { const m = rasgos(b.q, 1); b.alt.forEach((t) => rasgos(t, 1, m)); rasgos(b.a.join(" "), 0.3, m); unidades.push(m); return m; });
+  const df = new Map();
+  unidades.forEach((m) => m.forEach((_, k) => sumar(df, k, 1)));
+  const N = unidades.length;
+  const idf = (k) => Math.log((N + 1) / ((df.get(k) || 0) + 0.5));
+  function vec(m) { const v = new Map(); let n = 0; m.forEach((x, k) => { const y = x * idf(k); v.set(k, y); n += y * y; }); return { v, n: Math.sqrt(n) || 1 }; }
+  const cos = (a, b) => { let s = 0; const [p, q] = a.v.size < b.v.size ? [a, b] : [b, a]; p.v.forEach((x, k) => { const y = q.v.get(k); if (y) s += x * y; }); return s / (a.n * b.n); };
+  const vFrases = frases.map((fs) => fs.map(vec));
+  const vDocs = docs.map(vec);
+  function buscar(texto) {
+    const q = vec(rasgos(texto, 1));
+    if (!q.v.size) return BANCO.map((_, i) => ({ i, s: 0 }));
+    return vDocs.map((d, i) => ({ i, s: 0.7 * Math.max(...vFrases[i].map((f) => cos(q, f))) + 0.3 * cos(q, d) })).sort((a, b) => b.s - a.s);
+  }
+  return { buscar, norm, tokens, palabras: (s) => tokens(s).length, UMBRAL: 0.26 };
+}
+
+const { buscar, norm, palabras, tokens, UMBRAL } = crearBuscador(BANCO);
+
+/* ---------- Estado ---------- */
+const voz = new Audio();
+voz.preload = "auto";
+let vel = 0.9, pausa = 2, actual = null, espera = null, cortar = null, ocupado = false, cancelar = 0, desdeAzar = false;
+let dict = null, tts = null, sample = null, escuchando = false, buffer = "", parcial = "", reloj = null;
+let huboVoz = false, enCurso = false, drenar = false, paramosNosotros = false, reintentos = 0, escuchaDesde = 0;
+
+/* ---------- Audio ---------- */
+function pararTodo() {
+  cancelar++;
+  voz.pause();
+  clearInterval(espera); espera = null; cortar = null;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (tts) try { tts.stop(); } catch (e) { /* nada */ }
+  $("turno").textContent = "";
+  $("saltar").hidden = true;
+  marcar(-1);
+  $("play").textContent = "▶ Escuchar";
+}
+function marcar(k) { [...$("resp").children].forEach((s, i) => s.classList.toggle("ahora", i === k)); }
+function pintarRespuesta(frasesTxt) {
+  $("resp").replaceChildren(...frasesTxt.map((f) => { const s = document.createElement("span"); s.textContent = f + " "; return s; }));
+}
+function tocar(src, desde, hasta, resaltar) {
+  return new Promise((ok) => {
+    const id = cancelar;
+    const fin = () => { voz.removeEventListener("timeupdate", tu); voz.removeEventListener("ended", fin); ok(id === cancelar); };
+    const tu = () => {
+      if (id !== cancelar) { fin(); return; } // quedó de una reproducción anterior: se suelta sin tocar el audio nuevo
+      if (resaltar && actual && actual.t) { const k = actual.t.findIndex(([a, b]) => voz.currentTime >= a - 0.05 && voz.currentTime < b + 0.6); marcar(k); }
+      if (hasta != null && voz.currentTime >= hasta) { voz.pause(); fin(); }
+    };
+    if (!voz.src.endsWith(src)) voz.src = src;
+    voz.playbackRate = vel;
+    voz.currentTime = desde || 0;
+    voz.addEventListener("timeupdate", tu); voz.addEventListener("ended", fin);
+    voz.play().catch(() => fin());
+  });
+}
+function cuentaAtras(seg, texto) {
+  return new Promise((ok) => {
+    const id = cancelar;
+    let r = seg;
+    const fin = (v) => { clearInterval(espera); espera = null; cortar = null; $("turno").textContent = ""; ok(v); };
+    clearInterval(espera);
+    cortar = () => fin(true);
+    $("turno").textContent = `${texto} · ${r} s`;
+    espera = setInterval(() => {
+      if (id !== cancelar) { fin(false); return; }
+      r--;
+      if (r <= 0) fin(true); else $("turno").textContent = `${texto} · ${r} s`;
+    }, 1000);
+  });
+}
+function pausaSilenciosa(seg) {
+  return new Promise((ok) => { const id = cancelar; setTimeout(() => ok(id === cancelar), seg * 1000); });
+}
+// Duración de una frase a la velocidad elegida (las de Claude se estiman por palabras).
+function durFrase(k) {
+  if (actual.t) { const [a, b] = actual.t[k]; return (b - a) / vel; }
+  return Math.max(1.5, actual.a[k].split(/\s+/).length / 2.2) / vel;
+}
+function decirFrase(k) {
+  if (actual.gen) return hablarTexto(actual.a[k]);
+  const [a, b] = actual.t[k];
+  return tocar(`audio/r${actual.id}.mp3`, Math.max(0, a - 0.15), b + 0.05, false);
+}
+async function escucharRespuesta() {
+  if (!actual) return;
+  pararTodo();
+  const id = cancelar;
+  ocupado = true; vivo();
+  $("play").textContent = "⏸ Detener";
+  let ok = true;
+  if (!actual.gen && pausa === 0) ok = await tocar(`audio/r${actual.id}.mp3`, 0, null, true);
+  else {
+    const n = actual.a.length;
+    for (let k = 0; k < n && ok; k++) {
+      marcar(k);
+      ok = (await decirFrase(k)) && id === cancelar;
+      if (!ok) break;
+      if (pausa === "r") ok = await cuentaAtras(Math.round(durFrase(k) * 1.3 + 1), "Repite la frase");
+      else if (k < n - 1) ok = await pausaSilenciosa(pausa === 0 ? 0.3 : pausa);
+    }
+  }
+  if (id !== cancelar) return;
+  marcar(-1); $("play").textContent = "▶ Escuchar"; $("turno").textContent = "";
+  if (ok) await despuesDeResponder(id); else liberar(id);
+}
+
+/* ---------- Después de responder: tiempo para repetir y siguiente pregunta ---------- */
+function tiempoRepetir() {
+  if (actual.gen && /no es de nuestro proyecto|no tengo esa pregunta/i.test(actual.a.join(" "))) return 0;
+  const v = $("repetir").value;
+  if (v !== "auto") return +v;
+  if (pausa === "r") return 0; // ya repitió frase por frase
+  const total = actual.gen ? actual.a.join(" ").split(/\s+/).length / 2.2 : actual.dur;
+  return Math.min(60, Math.max(8, Math.round((total / vel) * 0.8 + 2)));
+}
+async function despuesDeResponder(id) {
+  const otraAlAzar = desdeAzar && $("seguido").checked;
+  if (!otraAlAzar && !escuchando) { liberar(id); return; }
+  const seg = tiempoRepetir();
+  if (seg > 0) {
+    $("saltar").textContent = otraAlAzar ? "Siguiente pregunta" : "Ya, escuchar otra pregunta";
+    $("saltar").hidden = false;
+    const ok = await cuentaAtras(seg, "Tu turno: repite la respuesta");
+    $("saltar").hidden = true;
+    if (!ok || id !== cancelar) return;
+  }
+  pitido();
+  if (otraAlAzar) { setTimeout(() => { if (id === cancelar) alAzar(); }, 900); return; }
+  liberar(id);
+}
+// Vuelve a escuchar. Si quedó una frase a medio reconocer (eco de la respuesta o tu repetición), se descarta.
+function liberar(id) {
+  setTimeout(() => {
+    if (id !== cancelar) return;
+    ocupado = false; buffer = ""; parcial = ""; clearTimeout(reloj);
+    drenar = enCurso;
+    if (drenar) setTimeout(() => { drenar = false; }, 4000);
+    vivo();
+  }, 500);
+}
+
+/* ---------- Primer toque: deja el audio listo (Safari de iPhone lo exige) ---------- */
+const SILENCIO = "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+let audioListo = false;
+function desbloquearAudio() {
+  if (audioListo) return;
+  audioListo = true;
+  if (voz.src) return;
+  voz.src = SILENCIO;
+  voz.play().catch(() => { audioListo = false; });
+}
+
+/* ---------- Pitido: "ya puedes preguntar" ---------- */
+let ctxAudio = null;
+function prepararPitido() {
+  try { ctxAudio = ctxAudio || new (window.AudioContext || window.webkitAudioContext)(); if (ctxAudio.state === "suspended") ctxAudio.resume(); } catch (e) { ctxAudio = null; }
+}
+function pitido() {
+  if (!ctxAudio) return;
+  try {
+    const t0 = ctxAudio.currentTime + 0.03;
+    [[660, 0], [880, 0.17]].forEach(([f, d]) => {
+      const o = ctxAudio.createOscillator(), g = ctxAudio.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.2, t0 + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.15);
+      o.connect(g); g.connect(ctxAudio.destination);
+      o.start(t0 + d); o.stop(t0 + d + 0.17);
+    });
+  } catch (e) { /* sin pitido */ }
+}
+document.addEventListener("pointerdown", prepararPitido);
+document.addEventListener("keydown", prepararPitido);
+
+/* ---------- Pantalla encendida mientras sigue sola ---------- */
+let candado = null;
+async function pedirPantalla() {
+  try { if (!candado && navigator.wakeLock) { candado = await navigator.wakeLock.request("screen"); candado.addEventListener("release", () => { candado = null; }); } } catch (e) { /* no disponible */ }
+}
+function soltarPantalla() { if (candado && !escuchando && !$("seguido").checked) { candado.release().catch(() => {}); candado = null; } }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (escuchando || $("seguido").checked)) pedirPantalla(); });
+
+/* ---------- Mostrar una pregunta ---------- */
+function mostrar(item, origen, otras) {
+  pararTodo();
+  actual = item;
+  desdeAzar = false;
+  $("preg").textContent = item.q;
+  $("origen").textContent = origen;
+  $("origen").className = item.gen ? "gen" : "";
+  pintarRespuesta(item.a);
+  $("resp").hidden = false;
+  $("mostrar").hidden = true;
+  const ch = $("otras");
+  ch.replaceChildren();
+  (otras || []).forEach((o) => {
+    const b = document.createElement("button");
+    b.textContent = "O quizás: " + BANCO[o].q;
+    b.addEventListener("click", () => { mostrar(BANCO[o], "Del banco de preguntas"); escucharRespuesta(); });
+    ch.appendChild(b);
+  });
+  $("caja").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+
+/* ---------- Responder (banco primero, Claude si no está) ---------- */
+const memoria = new Map();
+let consultas = 0;
+async function responder(texto, via) {
+  texto = texto.trim();
+  if (!texto) return;
+  const turno = ++consultas;
+  const r = buscar(texto);
+  const [top, seg] = r;
+  const banco = (i, extra) => {
+    const otras = r.filter((x) => x.i !== i).slice(0, 2).filter((x) => x.s >= UMBRAL * 0.7).map((x) => x.i);
+    mostrar(BANCO[i], `Escuché: «${texto}» · del banco de preguntas${extra || ""}`, otras);
+    escucharRespuesta();
+  };
+  const seguro = top.s >= 0.45 || (top.s >= UMBRAL && top.s - seg.s >= 0.12);
+  if (seguro || (!sample && top.s >= UMBRAL)) { banco(top.i); return; }
+  const sugeridas = r.slice(0, 3).map((x) => x.i);
+  if (!sample) {
+    mostrar({ q: texto, a: ["No tengo esa pregunta en el banco.", "Prueba con una de las sugeridas o reformúlala."], gen: true }, `Escuché: «${texto}»`, sugeridas);
+    liberar(cancelar);
+    return;
+  }
+  const clave = norm(texto);
+  if (memoria.has(clave)) {
+    const m = memoria.get(clave);
+    if (typeof m === "number") banco(m, " (elegida con Claude)");
+    else { mostrar(m, `Escuché: «${texto}» · respuesta armada con Claude, revísala`, sugeridas); escucharRespuesta(); }
+    return;
+  }
+  const item = { q: texto, a: ["Buscando la pregunta en el banco…"], gen: true };
+  mostrar(item, `Escuché: «${texto}» · buscando con Claude…`, sugeridas);
+  ocupado = true; vivo();
+  try {
+    // 1) ¿Es una pregunta del banco dicha con otras palabras? (rápido, sin el material completo)
+    if (top.s >= 0.1) {
+      const cand = r.slice(0, 6);
+      const lista = cand.map((x) => `${BANCO[x.i].id}: ${BANCO[x.i].q} (también: ${BANCO[x.i].alt.slice(0, 4).join("; ")})`).join("\n");
+      const v = await sample.json(`Clasifica una pregunta hecha en voz alta (puede venir con errores de dictado) en una de estas preguntas candidatas de un banco.
+PREGUNTA: «${texto}»
+CANDIDATAS:
+${lista}
+Elige la candidata que pregunta LO MISMO, aunque use otras palabras. Si ninguna pregunta lo mismo, usa null.
+Responde solo JSON: {"id": "NN"} o {"id": null}`, { modelTier: "quick" });
+      if (turno !== consultas) return;
+      const elegido = v && cand.find((x) => BANCO[x.i].id === String(v.id));
+      if (elegido) { memoria.set(clave, elegido.i); banco(elegido.i, " (elegida con Claude)"); return; }
+    }
+    // 2) No está en el banco: Claude arma la respuesta solo con el material del proyecto.
+    item.a = ["Armando la respuesta con el material del proyecto…"];
+    if (actual === item) { pintarRespuesta(item.a); $("origen").textContent = `Escuché: «${texto}» · armando la respuesta con Claude…`; }
+    const res = await sample(prompt(texto), { modelTier: "default", onText: ({ text }) => { if (actual === item && text) pintarRespuesta([text]); } });
+    if (turno !== consultas) return;
+    const frasesTxt = (res.text || "").replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?]+["»]?|\S[^.!?]*$/g) || [res.text || ""];
+    item.a = frasesTxt.map((f) => f.trim()).filter(Boolean);
+    memoria.set(clave, item);
+    if (actual === item) {
+      $("origen").textContent = `Escuché: «${texto}» · respuesta armada con Claude, revísala`;
+      pintarRespuesta(item.a);
+      escucharRespuesta();
+    }
+  } catch (e) {
+    if (e && e.code === "not_granted") sample = null;
+    item.a = [e && e.code === "rate_limited" ? "Claude está ocupado; espera un momento y vuelve a intentar." : "No se pudo armar la respuesta. Prueba con una de las sugeridas."];
+    if (actual === item) pintarRespuesta(item.a);
+    liberar(cancelar);
+  }
+}
+function prompt(pregunta) {
+  return `Eres un apoyo de estudio para la defensa de título del proyecto «Entrevistas IA» (Ingeniería en Informática, INACAP). Te hacen una pregunta como la haría la comisión. Responde como uno de los integrantes, en primera persona plural.
+Reglas:
+- Usa SOLO la información del material de abajo. No inventes cifras, nombres, fechas ni resultados.
+- Si la pregunta no es sobre el proyecto, responde exactamente: «Esa pregunta no es de nuestro proyecto.»
+- Si el material no trae el dato, dilo con honestidad (por ejemplo «Eso todavía no lo medimos») y, si corresponde, di que se validará en el piloto.
+- Español de Chile, tono calmado y cercano, frases cortas y fáciles de repetir. Entre 3 y 5 frases. Sin listas, sin markdown, sin emojis.
+- Escribe los números como se dicen en voz alta (por ejemplo «9,6 millones de pesos», «21,4 por ciento»).
+
+MATERIAL DEL PROYECTO
+${KB}
+
+PREGUNTA DE LA COMISIÓN: «${pregunta}»
+RESPUESTA:`;
+}
+function vozEspanol() {
+  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  return ["es-CL", "es-US", "es-419", "es-MX", "es-ES"].map((l) => vs.find((v) => v.lang === l || v.lang.replace("_", "-") === l)).find(Boolean) || vs.find((v) => v.lang.startsWith("es"));
+}
+async function hablarTexto(texto) {
+  const id = cancelar;
+  const ritmo = Math.max(0.6, vel * 0.85);
+  if (tts && !escuchando) {
+    try { await tts.speak(texto, { rate: ritmo, language: "es" }); return id === cancelar; } catch (e) { if (id !== cancelar) return false; if (e && e.code === "not_granted") tts = null; }
+  }
+  if (!window.speechSynthesis) return false;
+  return new Promise((ok) => {
+    const u = new SpeechSynthesisUtterance(texto);
+    const v = vozEspanol(); if (v) u.voice = v;
+    u.lang = v ? v.lang : "es-CL";
+    u.rate = ritmo;
+    u.onend = () => ok(id === cancelar); u.onerror = () => ok(false);
+    speechSynthesis.speak(u);
+  });
+}
+
+/* ---------- Modo al azar ---------- */
+let usadas = [];
+async function alAzar() {
+  pararTodo();
+  if (usadas.length >= BANCO.length) usadas = [];
+  const libres = BANCO.map((_, i) => i).filter((i) => !usadas.includes(i));
+  const i = libres[Math.floor(Math.random() * libres.length)];
+  usadas.push(i);
+  const item = BANCO[i];
+  mostrar(item, `Modo al azar${$("seguido").checked ? " seguido" : ""} · responde en voz alta antes de escuchar la respuesta`);
+  desdeAzar = true;
+  if ($("seguido").checked) pedirPantalla();
+  $("resp").hidden = true;
+  $("mostrar").hidden = false;
+  const id = cancelar;
+  ocupado = true; vivo();
+  if (!(await tocar(`audio/p${item.id}.mp3`, 0, null, false)) || id !== cancelar) { liberar(id); return; }
+  if (!(await cuentaAtras(+$("espera").value, "Tu turno: responde en voz alta")) || id !== cancelar) { liberar(id); return; }
+  $("resp").hidden = false; $("mostrar").hidden = true;
+  escucharRespuesta();
+}
+
+/* ---------- Escucha continua (dictado, solo Chrome / app de escritorio) ---------- */
+// Tu repetición de la respuesta no se toma como pregunta nueva.
+const SUENA_A_PREGUNTA = /^((y|ya|bueno|ok|oye|entonces|pero|ahora|y ahora|otra pregunta)\s+)*(que|cual|cuales|cuanto|cuanta|cuantos|cuantas|como|por que|porque|para que|donde|cuando|quien|quienes|explique|explica|expliquen|cuentenos|cuenteme|cuentame|hableme|hablame|me puede|nos puede|nos pueden|podria|podrian|puede|pueden|tienen|tiene|hay|han|hicieron|es posible|existe|que pasa)\b/;
+function esRepeticion(t) {
+  if (!actual || !actual.a || SUENA_A_PREGUNTA.test(norm(t))) return false;
+  const w = tokens(t);
+  if (w.length < 3) return false;
+  const r = new Set(tokens(actual.a.join(" ")));
+  if (w.filter((x) => r.has(x)).length / w.length >= 0.55) return true;
+  const top = buscar(t)[0];
+  return !actual.gen && BANCO[top.i] === actual && top.s >= UMBRAL;
+}
+function vivo() {
+  if (!escuchando) return;
+  const t = (buffer + " " + parcial).trim();
+  $("vivo").textContent = t || (ocupado ? "Escucha en pausa mientras respondo…" : "Escuchando… haz la pregunta en voz alta.");
+}
+function aviso(txt) {
+  $("vivo").textContent = txt;
+  setTimeout(() => { if ($("vivo").textContent === txt) vivo(); }, 3500);
+}
+function cerrarPregunta() {
+  const t = (buffer + " " + parcial).trim();
+  buffer = ""; parcial = "";
+  if (ocupado || palabras(t) < 1) { vivo(); return; }
+  if (esRepeticion(t)) { aviso("Te escuché repetir la respuesta. Sigo escuchando la siguiente pregunta…"); return; }
+  vivo();
+  responder(t, "voz");
+}
+function relojPregunta() { clearTimeout(reloj); reloj = setTimeout(cerrarPregunta, 1700); }
+
+/* Micrófono siempre abierto: el primer toque en cualquier parte lo abre, queda abierto
+   y se vuelve a abrir solo si se corta. Solo se cierra con «toca para pausar». */
+let quiereEscuchar = true, iniciando = false;
+function pintarMic() {
+  $("mic").classList.toggle("escuchando", escuchando);
+  $("mic").textContent = escuchando ? "Micrófono abierto · toca para pausar" : quiereEscuchar ? "🎙 Toca para abrir el micrófono" : "🎙 Micrófono en pausa · toca para abrirlo";
+}
+function iniciarEscucha() {
+  if (!dict || escuchando || iniciando) return;
+  iniciando = true;
+  setTimeout(() => { if (!escuchando) iniciando = false; }, 5000); // por si nunca llega el aviso de «escuchando»
+  dict.start().then(() => {}, (e) => {
+    iniciando = false;
+    if (e && e.code === "not_granted") { quiereEscuchar = false; $("vivo").textContent = "No se dio permiso para el micrófono. Revisa el permiso del navegador y toca el botón."; }
+    else $("vivo").textContent = "Toca la pantalla para volver a abrir el micrófono.";
+    pintarMic();
+  });
+}
+function conectar(d) {
+  dict = d;
+  $("mic").hidden = false;
+  pintarMic();
+  $("pista").textContent = "Tocas una vez y el micrófono queda abierto: te preguntan, la página responde, te da tiempo para repetir y, con el pitido, vuelve a escuchar. Con audífonos funciona mejor.";
+  d.onPartial(({ text }) => { enCurso = true; huboVoz = true; if (ocupado || drenar) return; parcial = text; vivo(); relojPregunta(); });
+  d.onFinal(({ text }) => {
+    enCurso = false; huboVoz = true;
+    if (ocupado) return;
+    if (drenar) { drenar = false; return; }
+    buffer = (buffer + " " + text).trim(); parcial = ""; vivo(); relojPregunta();
+  });
+  d.onState(({ state, reason }) => {
+    escuchando = state === "listening";
+    pintarMic();
+    if (escuchando) { iniciando = false; huboVoz = false; escuchaDesde = Date.now(); pedirPantalla(); vivo(); return; }
+    enCurso = false; drenar = false;
+    soltarPantalla();
+    if (paramosNosotros || reason === "viewer_stopped") {
+      paramosNosotros = false; quiereEscuchar = false; pintarMic();
+      $("vivo").textContent = "Micrófono en pausa.";
+      return;
+    }
+    if (!quiereEscuchar) return;
+    if (reason === "hidden") { $("vivo").textContent = "Se cerró al salir de la página. Toca la pantalla para volver a abrirlo."; return; }
+    // Se cortó solo: se vuelve a abrir sin que tengas que tocar nada.
+    if (huboVoz || Date.now() - escuchaDesde > 4000) reintentos = 0;
+    if (reintentos < 3) { reintentos++; $("vivo").textContent = "Reabriendo el micrófono…"; setTimeout(() => { if (!escuchando && quiereEscuchar) iniciarEscucha(); }, 400 * reintentos); }
+    else $("vivo").textContent = "El micrófono se cerró. Toca la pantalla para volver a abrirlo.";
+  });
+}
+// Fuera de claude.ai (por ejemplo, la copia local en Chrome o Edge) se usa el reconocimiento de voz del navegador.
+function vozNativa() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const h = { p: () => {}, f: () => {}, s: () => {} };
+  let rec = null, parar = false;
+  return {
+    start() {
+      return new Promise((ok, mal) => {
+        let empezo = false;
+        parar = false;
+        rec = new SR();
+        rec.lang = "es-CL"; rec.continuous = true; rec.interimResults = true;
+        rec.onstart = () => { empezo = true; h.s({ state: "listening" }); ok(); };
+        rec.onresult = (e) => {
+          let p = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const r = e.results[i];
+            if (r.isFinal) h.f({ text: r[0].transcript.trim() }); else p += r[0].transcript;
+          }
+          if (p.trim()) h.p({ text: p.trim() });
+        };
+        rec.onerror = (e) => { if (!empezo) mal(Object.assign(new Error(e.error), { code: /not-allowed|service-not-allowed/.test(e.error) ? "not_granted" : e.error })); };
+        rec.onend = () => {
+          if (empezo) h.s({ state: "idle", reason: parar ? "stopped" : document.hidden ? "hidden" : "ended" });
+          else mal(Object.assign(new Error("ended"), { code: "ended" }));
+        };
+        try { rec.start(); } catch (e) { mal(e); }
+      });
+    },
+    stop() { parar = true; if (rec) rec.stop(); return Promise.resolve(); },
+    onPartial(f) { h.p = f; }, onFinal(f) { h.f = f; }, onState(f) { h.s = f; },
+  };
+}
+usar("dictation").then((d) => {
+  if (d) conectar(d);
+  else if (!enClaude()) {
+    const n = vozNativa();
+    if (n) conectar(n);
+    else $("pista").textContent = "Este navegador no reconoce la voz. En computador usa Chrome o Edge; en iPhone, Safari actualizado con Siri y Dictado activados.";
+  }
+});
+esperarClaude.then((si) => { if (!si) $("notaClaude").hidden = true; });
+// Cualquier toque en la página abre el micrófono (salvo que lo hayas pausado).
+document.addEventListener("click", (e) => {
+  prepararPitido(); desbloquearAudio();
+  if (quiereEscuchar && !escuchando && !e.target.closest("#mic")) iniciarEscucha();
+}, true);
+$("mic").addEventListener("click", () => {
+  if (!dict) return;
+  if (escuchando) { paramosNosotros = true; quiereEscuchar = false; dict.stop().catch(() => {}); pintarMic(); return; }
+  quiereEscuchar = true; reintentos = 0;
+  iniciarEscucha();
+  pintarMic();
+});
+usar("tts").then((t) => { tts = t; });
+usar("sample").then((s) => { sample = s; });
+
+/* ---------- Controles ---------- */
+$("azar2").addEventListener("click", alAzar);
+$("play").addEventListener("click", () => { if ($("play").textContent.startsWith("⏸")) { pararTodo(); liberar(cancelar); } else escucharRespuesta(); });
+$("saltar").addEventListener("click", () => { if (cortar) cortar(); });
+$("mostrar").addEventListener("click", () => {
+  if (cortar) { cortar(); return; } // termina la cuenta regresiva y suena la respuesta
+  $("resp").hidden = false; $("mostrar").hidden = true;
+  escucharRespuesta();
+});
+$("seguido").addEventListener("change", () => { if ($("seguido").checked) pedirPantalla(); else soltarPantalla(); });
+document.querySelectorAll("#velocidad button").forEach((b) => b.addEventListener("click", () => {
+  vel = +b.dataset.v; voz.playbackRate = vel;
+  document.querySelectorAll("#velocidad button").forEach((x) => x.classList.toggle("on", x === b));
+}));
+document.querySelectorAll("#pausas button").forEach((b) => b.addEventListener("click", () => {
+  pausa = b.dataset.p === "r" ? "r" : +b.dataset.p;
+  document.querySelectorAll("#pausas button").forEach((x) => x.classList.toggle("on", x === b));
+}));
+
+/* ---------- Lista completa ---------- */
+function pintarLista() {
+  const f = norm($("filtro").value);
+  const cats = [...new Set(BANCO.map((b) => b.cat))];
+  $("lista").replaceChildren(...cats.map((c) => {
+    const items = BANCO.filter((b) => b.cat === c && (!f || norm(b.q + " " + b.alt.join(" ") + " " + b.a.join(" ")).includes(f)));
+    const d = document.createElement("details");
+    if (f) d.open = true;
+    const s = document.createElement("summary");
+    s.textContent = `${c} (${items.length})`;
+    d.appendChild(s);
+    items.forEach((b) => {
+      const x = document.createElement("button");
+      x.textContent = b.q;
+      x.addEventListener("click", () => { mostrar(b, "Del banco de preguntas · " + b.cat); escucharRespuesta(); });
+      d.appendChild(x);
+    });
+    d.hidden = !items.length;
+    return d;
+  }));
+}
+$("filtro").addEventListener("input", pintarLista);
+pintarLista();
+
+// Para las pruebas automáticas.
+window.__practica = { buscar, BANCO, UMBRAL, esRepeticion, responder, estado: () => ({ ocupado, drenar, escuchando, pausa, vel, desdeAzar, sonando: !voz.paused }), simularEscucha: (v) => { escuchando = v; } };
+}
+</script>
+</body>
+</html>

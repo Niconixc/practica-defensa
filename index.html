@@ -53,6 +53,9 @@ details{border-top:1px solid var(--line);padding:8px 0}
 summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
 .lista button{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:8px 10px;margin:2px 0;background:none}
 .lista button:hover{background:var(--soft)}
+#nosupeLista{margin:6px 0 10px;padding-left:22px}
+#nosupeLista li{margin:4px 0}
+#nosupeLista small{color:var(--muted,#666)}
 #filtro{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;margin-bottom:6px}
 .nota{font-size:14px;color:var(--muted)}
 .ayuda{margin-top:10px;border-top:1px solid var(--line)}
@@ -77,6 +80,7 @@ summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:
   <div id="vivo" aria-live="polite"></div>
   <label class="chk"><input type="checkbox" id="usarLentes" checked> 👓 Un toque en los lentes o audífonos = pasar a la siguiente pregunta</label>
   <div class="nota" id="lentesEstado" aria-live="polite"></div>
+  <div class="nota" id="puenteEstado" hidden aria-live="polite"></div>
   <div class="fila" style="margin-top:8px"><button id="bolsillo">🌑 Modo bolsillo (pantalla negra, ignora los roces)</button></div>
   <details class="ayuda"><summary>Qué puedo decir</summary>
     <ul>
@@ -86,10 +90,11 @@ summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:
       <li>Si al repetir la última frase haces altiro otra pregunta, te respondo esa.</li>
       <li><b>«repite»</b> la respuesta · <b>«repite la pregunta»</b> · <b>«no era esa»</b> responde otra parecida · <b>«más lento»</b> / <b>«más rápido»</b> · <b>«para»</b> o <b>«basta»</b> · <b>«pregúntame una»</b>.</li>
       <li>Si no estoy segura de la pregunta, primero te digo cuál entendí; si me equivoqué, di «no era esa». Si te pregunto «¿te refieres a esta?», di «sí» («sí, esa es», «dale») o toca los lentes; «no» pasa a otra parecida. Si hablas con otra persona, no te interrumpo.</li>
+      <li>Si una pregunta no la tengo, se la pregunto a Claude (en la app de Claude, o desde el iPhone con «Practicar con Claude» abierto en tu computador) y te la leo; si no puedo, la anoto en «Preguntas que no supe» para agregarla después.</li>
       <li>No bloquees el teléfono: con la pantalla apagada el navegador cierra el micrófono. Usa el Modo bolsillo; para salir, mantén el dedo 2 segundos.</li>
     </ul>
   </details>
-  <p class="pista" id="pista">Para que la página te escuche, ábrela en Safari (iPhone), en Chrome o Edge, o en la app de Claude en el computador. En iPhone, dentro de Claude no se puede usar el micrófono: usa la copia de GitHub o el «Modo al azar» con «Seguir solo con la siguiente pregunta».</p>
+  <p class="pista" id="pista">Para que la página te escuche, ábrela en Safari (iPhone), en Chrome o Edge, o en la app de Claude en el computador. En iPhone, dentro de Claude no se puede usar el micrófono: usa la copia de GitHub o el «Modo al azar» con «Seguir solo con la siguiente pregunta». La copia de GitHub consulta a Claude a través de tu computador: abre ahí «Practicar con Claude» y escanea el código QR con la cámara del iPhone.</p>
 </section>
 
 <section aria-labelledby="preg" id="caja">
@@ -143,6 +148,13 @@ summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:
   <h2 id="t-todas">Todas las preguntas</h2>
   <input id="filtro" type="search" placeholder="Buscar: VAN, privacidad, sin conexión…">
   <div class="lista" id="lista"></div>
+</section>
+
+<section aria-labelledby="t-nosupe" id="nosupe" hidden>
+  <h2 id="t-nosupe">Preguntas que no supe <span id="nosupeN"></span></h2>
+  <p class="nota" style="margin-top:0">Las que no tenía o no reconocí quedan guardadas en este teléfono. Cópialas y pégalas en Claude para agregarlas al banco, con su respuesta y su voz.</p>
+  <ol id="nosupeLista"></ol>
+  <div class="fila"><button class="prin" id="nosupeCopiar">Copiar la lista</button><button id="nosupeBorrar">Borrar la lista</button></div>
 </section>
 
 <p class="nota">Respuestas basadas en la presentación del 14-12-2026, sus notas y el informe.<span id="notaClaude"> Si una pregunta no está en el banco, la respuesta se arma con Claude usando solo ese material y aparece marcada: revísala antes de aprenderla.</span></p>
@@ -345,10 +357,11 @@ function esperarRepeticion(k, guardar) {
 }
 // Duración de una frase a la velocidad elegida (las de Claude se estiman por palabras).
 function durFrase(k) {
-  if (actual.t) { const [a, b] = actual.t[k]; return (b - a) / vel; }
+  if (actual.t && actual.t[k]) { const [a, b] = actual.t[k]; return (b - a) / vel; }
   return Math.max(1.5, actual.a[k].split(/\s+/).length / 2.2) / vel;
 }
 function decirFrase(k) {
+  if (actual.audio && actual.t && actual.t[k]) { const [a, b] = actual.t[k]; return tocar(actual.audio, Math.max(0, a - 0.15), b + 0.05, false); }
   if (actual.gen) return hablarTexto(actual.a[k]);
   const [a, b] = actual.t[k];
   return tocar(`audio/r${actual.id}.mp3`, Math.max(0, a - 0.15), b + 0.05, false);
@@ -397,11 +410,11 @@ async function escucharRespuesta(confirmar) {
 
 /* ---------- Después de responder: tiempo para repetir y siguiente pregunta ---------- */
 function tiempoRepetir() {
-  if (actual.gen && /no es de nuestro proyecto|no tengo esa pregunta/i.test(actual.a.join(" "))) return 0;
+  if (actual.gen && /no es de nuestro proyecto|no tengo esa pregunta|no pude preguntarle/i.test(actual.a.join(" "))) return 0;
   const v = $("repetir").value;
   if (v !== "auto") return +v;
   if (pausa === "r" || pausa === "v") return 0; // ya repitió frase por frase
-  const total = actual.gen ? actual.a.join(" ").split(/\s+/).length / 2.2 : actual.dur;
+  const total = actual.dur || actual.a.join(" ").split(/\s+/).length / 2.2;
   return Math.min(60, Math.max(8, Math.round((total / vel) * 0.8 + 2)));
 }
 async function despuesDeResponder(id) {
@@ -577,6 +590,8 @@ function aceptarSugerencia() {
 function corregir() {
   sugerencia = null;
   const vigente = ultima && (Date.now() <= ultima.hasta || actual === BANCO[ultima.lista[ultima.pos]]);
+  if (vigente) anotarNoSupe(ultima.texto, "no la reconocí");
+  if (vigente && !sample && puente && puenteVivo !== false) { const fue = actual; preguntarPuente(ultima.texto, true, ultima.lista, ultima.lista.filter((i) => BANCO[i] !== fue), "voz"); return; }
   if (!vigente || ultima.lista.length < 2) { decirAviso("no_esta", "No tengo otra parecida: dime la pregunta de otra forma."); return; }
   ultima.pos = (ultima.pos + 1) % ultima.lista.length;
   const i = ultima.lista[ultima.pos];
@@ -590,6 +605,141 @@ function cancelarBusqueda() {
   pararTodo();
   ocupado = true;
   liberar(cancelar, true);
+}
+
+/* ---------- Preguntas que no supe (quedan en el teléfono) ---------- */
+const CLAVE_NOSUPE = "practica-defensa:no-supe";
+let noSupe = [];
+try { noSupe = JSON.parse(localStorage.getItem(CLAVE_NOSUPE) || "[]"); if (!Array.isArray(noSupe)) noSupe = []; } catch (e) { noSupe = []; }
+function pintarNoSupe() {
+  $("nosupe").hidden = !noSupe.length;
+  $("nosupeN").textContent = noSupe.length ? `(${noSupe.length})` : "";
+  const ol = $("nosupeLista");
+  ol.textContent = "";
+  noSupe.forEach((x) => {
+    const li = document.createElement("li");
+    li.textContent = x.t + " ";
+    if (x.nota) { const s = document.createElement("small"); s.textContent = `· ${x.nota}`; li.appendChild(s); }
+    ol.appendChild(li);
+  });
+}
+function anotarNoSupe(texto, nota) {
+  const t = (texto || "").trim();
+  if (norm(t).split(" ").filter(Boolean).length < 3) return;
+  const k = norm(t);
+  const ya = noSupe.find((x) => norm(x.t) === k);
+  if (ya) { if (nota && !ya.nota) ya.nota = nota; } else noSupe.push({ t, nota: nota || "" });
+  if (noSupe.length > 200) noSupe.shift();
+  try { localStorage.setItem(CLAVE_NOSUPE, JSON.stringify(noSupe)); } catch (e) { /* sin almacenamiento: solo queda en esta visita */ }
+  pintarNoSupe();
+}
+$("nosupeCopiar").onclick = async () => {
+  const txt = "Preguntas que la práctica no supo responder:\n" + noSupe.map((x, n) => `${n + 1}. ${x.t}${x.nota ? ` (${x.nota})` : ""}`).join("\n");
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { ok = false; }
+  if (!ok) {
+    const ta = document.createElement("textarea");
+    ta.value = txt; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, txt.length);
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+  }
+  $("nosupeCopiar").textContent = ok ? "Copiada ✓ · pégala en Claude" : "No se pudo copiar: mantén el dedo sobre la lista";
+  setTimeout(() => { $("nosupeCopiar").textContent = "Copiar la lista"; }, 3000);
+};
+let borrarArmado = 0;
+$("nosupeBorrar").onclick = () => {
+  if (Date.now() > borrarArmado) { borrarArmado = Date.now() + 4000; $("nosupeBorrar").textContent = "Toca otra vez para borrar"; setTimeout(() => { if (Date.now() > borrarArmado) $("nosupeBorrar").textContent = "Borrar la lista"; }, 4100); return; }
+  borrarArmado = 0; noSupe = [];
+  try { localStorage.removeItem(CLAVE_NOSUPE); } catch (e) { /* nada */ }
+  $("nosupeBorrar").textContent = "Borrar la lista";
+  pintarNoSupe();
+};
+pintarNoSupe();
+
+/* ---------- Puente a Claude por el computador (iPhone sin la app de Claude) ---------- */
+// «Practicar con Claude» en el PC muestra un QR con #puente=<enlace>&clave=<clave>: se guarda en el teléfono.
+const CLAVE_PUENTE = "practica-defensa:puente";
+let puente = null;
+try { puente = JSON.parse(localStorage.getItem(CLAVE_PUENTE) || "null"); } catch (e) { puente = null; }
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const url = h.get("puente"), clave = h.get("clave");
+  if (url && clave && /^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|(app\.)?lhr\.life)$/.test(url)) {
+    puente = { url, clave };
+    try { localStorage.setItem(CLAVE_PUENTE, JSON.stringify(puente)); } catch (e) { /* solo esta visita */ }
+  }
+  if (url || clave) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* nada */ }
+})();
+let puenteVivo = null; // null = sin revisar
+function pintarPuente(txt) {
+  const el = $("puenteEstado");
+  el.hidden = !puente || !!sample;
+  if (!el.hidden) el.textContent = txt || (puenteVivo ? "🟢 Claude conectado a través de tu computador: lo que no esté en el banco se lo pregunto a Claude." : puenteVivo === false ? "⚪ Claude en tu computador: sin conexión. Abre «Practicar con Claude» en el PC y escanea el código nuevo." : "Revisando la conexión con Claude en tu computador…");
+}
+async function revisarPuente() {
+  if (!puente) return false;
+  try {
+    const r = await fetch(`${puente.url}/salud?k=${encodeURIComponent(puente.clave)}`, { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+    puenteVivo = r.ok;
+  } catch (e) { puenteVivo = false; }
+  pintarPuente();
+  return puenteVivo;
+}
+function partirFrases(texto) {
+  const t = texto.replace(/[*_#`>]+/g, " ").replace(/^\s*[-•\d]+[.)]?\s+/gm, "").replace(/\s+/g, " ").trim();
+  const fs = t.split(/(?<=[.!?…]["»”])\s+|(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«"“])/).map((f) => f.trim()).filter(Boolean);
+  return fs.length ? fs.slice(0, 6) : [t];
+}
+const memoriaPuente = new Map();
+async function preguntarPuente(texto, porVoz, sugeridas, candidatas, via) {
+  const turno = ++consultas;
+  cola = []; sugerencia = null;
+  const clave = norm(texto);
+  const delBanco = (i) => {
+    mostrar(BANCO[i], `Escuché: «${texto}» · del banco de preguntas (la eligió Claude)`, sugeridas.filter((j) => j !== i).slice(0, 2));
+    escucharRespuesta(porVoz && $("confirmar").value !== "nunca");
+  };
+  const guardada = memoriaPuente.get(clave + "|" + (candidatas || []).join(","));
+  if (typeof guardada === "number") { delBanco(guardada); return; }
+  if (guardada) {
+    mostrar(guardada, `Escuché: «${texto}» · respuesta de Claude (tu computador), revísala`, sugeridas);
+    escucharRespuesta(); return;
+  }
+  pararTodo();
+  const id = cancelar;
+  const item = { q: texto, a: ["Le pregunto a Claude en tu computador…"], gen: true };
+  mostrar(item, `Escuché: «${texto}» · preguntando a Claude…`, sugeridas);
+  ocupado = true; callarMicrofono(); vivo();
+  const pedido = fetch(`${puente.url}/preguntar`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ k: puente.clave, q: texto, candidatas: (candidatas || []).map((i) => ({ id: BANCO[i].id, q: BANCO[i].q })) }), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined })
+    .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `error ${r.status}`); return d; });
+  pedido.catch(() => {}); // se revisa más abajo
+  if (porVoz) await tocar("audio/avisos/consulto.mp3", 0, null, false);
+  if (id === cancelar && turno === consultas) { reabrirMicrofono(); vivo(); } // mientras Claude piensa valen «para» o «siguiente»
+  let d = null, error = null;
+  try { d = await pedido; } catch (e) { error = e; }
+  if (turno !== consultas || actual !== item || item.cancelada) return; // la cancelaste o ya preguntaste otra cosa
+  if (d && d.banco) {
+    puenteVivo = true; pintarPuente();
+    const i = BANCO.findIndex((b) => b.id === d.banco);
+    if (i >= 0) { memoriaPuente.set(clave + "|" + (candidatas || []).join(","), i); delBanco(i); return; }
+  }
+  if (d && Array.isArray(d.a) && d.a.length) {
+    puenteVivo = true; pintarPuente();
+    item.a = d.a; item.t = d.t; item.dur = d.dur;
+    item.audio = `${puente.url}${d.audio}?k=${encodeURIComponent(puente.clave)}`;
+    memoriaPuente.set(clave + "|" + (candidatas || []).join(","), item);
+    if (!d.fuera) anotarNoSupe(texto, "respondida con Claude");
+    mostrar(item, `Escuché: «${texto}» · respuesta de Claude (tu computador), revísala`, sugeridas);
+    escucharRespuesta();
+    return;
+  }
+  puenteVivo = false; pintarPuente();
+  anotarNoSupe(texto, "Claude no respondió");
+  aviso(`No pude preguntarle a Claude: ${error && error.message || "revisa que «Practicar con Claude» siga abierto"}. Sigo con el banco.`);
+  if (porVoz && !(await tocar("audio/avisos/sin_claude.mp3", 0, null, false))) return;
+  if (turno !== consultas || actual !== item) return;
+  responder(texto, via || (porVoz ? "voz" : "texto")); // sin Claude: el banco, como antes
 }
 
 /* ---------- Responder (banco primero, Claude si no está) ---------- */
@@ -630,16 +780,19 @@ async function responder(texto, via) {
   // Regla medida con 275 preguntas que el buscador nunca vio y 79 frases ajenas (ver asr/politica.mjs).
   const seguro = top.s >= 0.6 || (top.s >= 0.42 && top.s - seg.s >= 0.06);
   const ajena = !seguro && r.nada >= top.s; // se parece más a conversación o a una pregunta general que al banco
-  if (seguro || (!sample && !ajena && top.s >= UMBRAL && (comoPregunta || !porVoz))) { banco(top.i, "", dudosa || !seguro); return; }
+  const conPuente = !sample && !!puente && puenteVivo !== false; // iPhone: Claude por el computador
+  if (seguro || (!sample && !conPuente && !ajena && top.s >= UMBRAL && (comoPregunta || !porVoz))) { banco(top.i, "", dudosa || !seguro); return; }
   const sugeridas = r.slice(0, 3).map((x) => x.i);
   if (ajena && porVoz) { // probablemente hablabas con otra persona: no interrumpo
     aviso(`Escuché «${texto}»: no parece una pregunta de la defensa. Si lo era, dímela de otra forma.`);
     ocupado = true; liberar(cancelar);
     return;
   }
+  if (conPuente && (!porVoz || comoPregunta)) { preguntarPuente(texto, porVoz, sugeridas, r.slice(0, 6).filter((x) => x.s >= 0.1).map((x) => x.i), via); return; }
   if (!sample) {
     if (porVoz && top.s >= SUGERIR && comoPregunta) { sugerir(top.i, texto); return; }
-    mostrar({ q: texto, a: ["No tengo esa pregunta en el banco.", "Prueba con una de las sugeridas o reformúlala."], gen: true }, `Escuché: «${texto}»`, sugeridas);
+    mostrar({ q: texto, a: ["No tengo esa pregunta en el banco.", "La anoté en «Preguntas que no supe», al final de la página.", "Prueba con una de las sugeridas o reformúlala."], gen: true }, `Escuché: «${texto}»`, sugeridas);
+    if (!porVoz || comoPregunta) anotarNoSupe(texto);
     if (porVoz && comoPregunta) decirAviso("no_esta");
     else { ocupado = true; liberar(cancelar); }
     return;
@@ -674,9 +827,10 @@ Responde solo JSON: {"id": "NN"} o {"id": null}`, { modelTier: "quick" });
     if (actual === item) { pintarRespuesta(item.a); $("origen").textContent = `Escuché: «${texto}» · armando la respuesta con Claude…`; }
     const res = await sample(prompt(texto), { modelTier: "default", onText: ({ text }) => { if (actual === item && !item.cancelada && text) pintarRespuesta([text]); } });
     if (turno !== consultas || actual !== item) return;
-    const frasesTxt = (res.text || "").replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?]+["»]?|\S[^.!?]*$/g) || [res.text || ""];
+    const frasesTxt = partirFrases(res.text || "");
     item.a = frasesTxt.map((f) => f.trim()).filter(Boolean);
     memoria.set(clave, item);
+    if (!/no es de nuestro proyecto/i.test(item.a.join(" "))) anotarNoSupe(texto, "respondida con Claude");
     $("origen").textContent = `Escuché: «${texto}» · respuesta armada con Claude, revísala`;
     pintarRespuesta(item.a);
     escucharRespuesta();
@@ -685,6 +839,7 @@ Responde solo JSON: {"id": "NN"} o {"id": null}`, { modelTier: "quick" });
     if (turno !== consultas || actual !== item) return;
     item.a = [e && e.code === "rate_limited" ? "Claude está ocupado; espera un momento y vuelve a intentar." : "No se pudo armar la respuesta. Prueba con una de las sugeridas."];
     pintarRespuesta(item.a);
+    anotarNoSupe(texto);
     if (porVoz) decirAviso("no_esta"); else liberar(cancelar);
   }
 }
@@ -918,7 +1073,7 @@ function ejecutarComando(c) {
     case "listo": // terminé de responder o de repetir esta parte
       if (cortar) cortar(); else if (ocupado && suenaRespuesta()) siguiente("voz");
       return;
-    case "repetir": if (actual && !/^(No tengo esa pregunta|Buscando|Armando)/.test(actual.a[0] || "")) escucharRespuesta(); return;
+    case "repetir": if (actual && !/^(No tengo esa pregunta|Buscando|Armando|Le pregunto a Claude|No pude preguntarle)/.test(actual.a[0] || "")) escucharRespuesta(); return;
     case "pregunta":
       if (actual && !actual.gen) { pararTodo(); const id = cancelar; ocupado = true; callarMicrofono(); tocar(`audio/p${actual.id}.mp3`, 0, null, false).then(() => liberar(id)); }
       return;
@@ -1078,7 +1233,7 @@ function listaSiguiente() {
     cortar();
     return respondiendo ? "suena la respuesta modelo" : desdeAzar && $("seguido").checked ? "viene la siguiente pregunta" : "lista para la siguiente pregunta";
   }
-  if (ocupado && actual && actual.gen && !actual.cancelada && /Buscando|Armando/.test($("resp").textContent)) { cancelarBusqueda(); return "cancelé la búsqueda"; }
+  if (ocupado && actual && actual.gen && !actual.cancelada && /Buscando|Armando|Le pregunto a Claude/.test($("resp").textContent)) { cancelarBusqueda(); return "cancelé la búsqueda"; }
   if (ocupado && desdeAzar) { alAzar(); return "otra pregunta al azar"; } // estaba sonando la pregunta al azar
   if (ocupado) { pararTodo(); cola = []; ocupado = true; liberar(cancelar, true); return "lista para la siguiente pregunta"; }
   if (desdeAzar) { alAzar(); return "otra pregunta al azar"; }
@@ -1318,7 +1473,8 @@ $("mic").addEventListener("click", () => {
   pintarMic();
 });
 usar("tts").then((t) => { tts = t; });
-usar("sample").then((s) => { sample = s; });
+usar("sample").then((s) => { sample = s; if (puente && !sample) revisarPuente(); else pintarPuente(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && puente && !sample) revisarPuente(); });
 
 /* ---------- Controles ---------- */
 $("azar2").addEventListener("click", alAzar);
